@@ -136,16 +136,18 @@ function renderMenu(category) {
       <div class="menu-card__img-wrap">
         <img src="${item.image}" alt="${item.name}" class="menu-card__img" loading="lazy">
         <span class="menu-card__category">${item.category}</span>
-      </div>` : '';
+      </div>` : `
+      <div class="menu-card__img-wrap menu-card__placeholder">
+        <span class="menu-card__placeholder-icon">🍣</span>
+        <span class="menu-card__placeholder-name">${item.name}</span>
+        <span class="menu-card__category">${item.category.replace(/-/g, ' ')}</span>
+      </div>`;
     return `
-    <div class="menu-card animate-on-scroll animate-in${hasImg ? '' : ' menu-card--no-img'}" data-id="${item.id}">
+    <div class="menu-card animate-on-scroll animate-in" data-id="${item.id}">
       ${imgBlock}
       <div class="menu-card__body">
         <div class="menu-card__header">
-          <h3 class="menu-card__name">
-            ${item.name}
-            ${!hasImg ? `<span class="menu-card__category-inline">${item.category.replace('-', ' ')}</span>` : ''}
-          </h3>
+          <h3 class="menu-card__name">${item.name}</h3>
           <span class="menu-card__price">${item.price} PLN</span>
         </div>
         <p class="menu-card__desc">${item.description}</p>
