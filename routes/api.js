@@ -106,8 +106,8 @@ router.post('/confirm-order', async (req, res) => {
       }
     }
 
-    // Send email notification to restaurant
-    await sendOrderEmail({ orderId, items, customer, total }).catch(err => {
+    // Send email notification to restaurant IN BACKGROUND so it doesn't block the UI if SMTP times out
+    sendOrderEmail({ orderId, items, customer, total }).catch(err => {
       console.error('Email error (non-critical):', err.message);
     });
 
@@ -127,27 +127,10 @@ router.post('/confirm-order', async (req, res) => {
 
 /* ========== EMAIL NOTIFICATION ========== */
 async function sendOrderEmail({ orderId, items, customer, total }) {
-  if (!process.env.SMTP_HOST || !process.env.SMTP_USER) {
-    console.log('📧 Email nie skonfigurowany – pomijam wysyłkę');
-    console.log('📋 Szczegóły zamówienia:');
-    console.log(`   ID: #${orderId}`);
-    console.log(`   Klient: ${customer.name} (${customer.email}, ${customer.phone})`);
-    console.log(`   Dostawa: ${customer.deliveryMethod === 'delivery' ? customer.address : 'Odbiór osobisty'}`);
-    console.log(`   Pozycje: ${items.map(i => `${i.name} x${i.quantity}`).join(', ')}`);
-    console.log(`   Kwota: ${total} PLN`);
-    if (customer.notes) console.log(`   Uwagi: ${customer.notes}`);
+  if (!process.env.GOOGLE_SCRIPT_URL) {
+    console.log('📧 Brak GOOGLE_SCRIPT_URL – pomijam wysyłkę. (Dodaj URL ze skryptu Google w zmiennych środowiskowych)');
     return;
   }
-
-  const transporter = nodemailer.createTransport({
-    host: process.env.SMTP_HOST,
-    port: parseInt(process.env.SMTP_PORT) || 587,
-    secure: false,
-    auth: {
-      user: process.env.SMTP_USER,
-      pass: process.env.SMTP_PASS
-    }
-  });
 
   const itemsHtml = items.map(i => `
     <tr>
@@ -165,14 +148,12 @@ async function sendOrderEmail({ orderId, items, customer, total }) {
       </div>
       <div style="padding:24px;background:#fff;">
         <h2 style="color:#2D2D2D;margin-top:0;">Zamówienie #${orderId}</h2>
-
         <h3 style="color:#C4878E;margin-bottom:8px;">Dane klienta</h3>
         <p style="margin:4px 0;"><strong>Imię:</strong> ${customer.name}</p>
         <p style="margin:4px 0;"><strong>Telefon:</strong> ${customer.phone}</p>
         <p style="margin:4px 0;"><strong>Email:</strong> ${customer.email}</p>
         <p style="margin:4px 0;"><strong>Dostawa:</strong> ${customer.deliveryMethod === 'delivery' ? 'Dostawa pod adres: ' + customer.address : 'Odbiór osobisty'}</p>
         ${customer.notes ? `<p style="margin:4px 0;"><strong>Uwagi:</strong> ${customer.notes}</p>` : ''}
-
         <h3 style="color:#C4878E;margin-bottom:8px;margin-top:20px;">Zamówienie</h3>
         <table style="width:100%;border-collapse:collapse;">
           <thead>
@@ -184,41 +165,34 @@ async function sendOrderEmail({ orderId, items, customer, total }) {
           </thead>
           <tbody>${itemsHtml}</tbody>
         </table>
-
         <div style="margin-top:16px;padding:16px;background:#f5f5f5;border-radius:8px;">
-          <p style="margin:4px 0;font-size:18px;font-weight:bold;text-align:right;color:#2D2D2D;">
-            RAZEM: ${total} PLN
-          </p>
-          <p style="margin:4px 0;text-align:right;color:#4CAF50;font-weight:bold;">
-            ✓ Płatność zaksięgowana
-          </p>
+          <p style="margin:4px 0;font-size:18px;font-weight:bold;text-align:right;color:#2D2D2D;">RAZEM: ${total} PLN</p>
+          <p style="margin:4px 0;text-align:right;color:#4CAF50;font-weight:bold;">✓ Płatność zaksięgowana</p>
         </div>
       </div>
-      <div style="background:#f5f5f5;padding:16px;text-align:center;font-size:12px;color:#999;">
-        OCH! SUSHI – System zamówień online
-      </div>
+      <div style="background:#f5f5f5;padding:16px;text-align:center;font-size:12px;color:#999;">OCH! SUSHI – System zamówień online</div>
     </div>
   `;
 
-  // 1. Email do restauracji
-  await transporter.sendMail({
-    from: `"OCH! SUSHI" <${process.env.SMTP_USER}>`,
-    to: process.env.RESTAURANT_EMAIL || process.env.SMTP_USER,
-    subject: `Nowe zamówienie OCH! SUSHI #${orderId} – ${total} PLN`,
-    html
-  });
-  console.log(`📧 Email z zamówieniem #${orderId} wysłany do ${process.env.RESTAURANT_EMAIL}`);
-
-  // 2. Email do klienta
-  const customerHtml = html.replace('Nowe zamówienie online', 'Dziękujemy za zamówienie!');
-  
-  await transporter.sendMail({
-    from: `"OCH! SUSHI" <${process.env.SMTP_USER}>`,
-    to: customer.email,
-    subject: `Potwierdzenie zamówienia OCH! SUSHI #${orderId}`,
-    html: customerHtml
-  });
-  console.log(`📧 Potwierdzenie zamówienia #${orderId} wysłane do klienta (${customer.email})`);
+  try {
+    const restaurantEmail = process.env.RESTAURANT_EMAIL || 'zamowieniaochsushi@gmail.com';
+    const customerHtml = html.replace('Nowe zamówienie online', 'Dziękujemy za zamówienie!');
+    
+    // Wysyłka jednym zapytaniem HTTP (Restauracja i Klient) do naszego API
+    await fetch(process.env.GOOGLE_SCRIPT_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        emails: [
+          { to: restaurantEmail, subject: `Nowe zamówienie OCH! SUSHI #${orderId} – ${total} PLN`, html: html },
+          { to: customer.email, subject: `Potwierdzenie zamówienia OCH! SUSHI #${orderId}`, html: customerHtml }
+        ]
+      })
+    });
+    console.log('✅ Maile wysłane pomyślnie przez Google Apps Script!');
+  } catch (err) {
+    console.error('❌ Błąd wysyłki HTTP:', err);
+  }
 }
 
 module.exports = router;
