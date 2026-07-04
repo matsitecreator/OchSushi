@@ -251,9 +251,25 @@
       <h3>Twój koszyk</h3>
       <button class="cart-sidebar__close" id="cart-close" aria-label="Zamknij koszyk">&times;</button>
     </div>
+
+    <div class="cart-progress" id="cart-progress-container" style="display:none;">
+      <p class="cart-progress__text" id="cart-progress-text">Brakuje Ci jeszcze <strong id="cart-progress-amount">0 PLN</strong> do darmowej dostawy!</p>
+      <div class="cart-progress__bar"><div class="cart-progress__fill" id="cart-progress-fill"></div></div>
+    </div>
+
     <div class="cart-sidebar__items" id="cart-items">
       <p class="cart-sidebar__empty">Koszyk jest pusty</p>
     </div>
+
+    <div class="cart-upsell" id="cart-upsell" style="display:none;">
+      <h4 class="cart-upsell__title">Nie zapomnij o dodatkach:</h4>
+      <div class="cart-upsell__items">
+        <button class="cart-upsell__btn" onclick="Cart.addById(86)">Wasabi <span>+5 PLN</span></button>
+        <button class="cart-upsell__btn" onclick="Cart.addById(85)">Imbir <span>+4 PLN</span></button>
+        <button class="cart-upsell__btn" onclick="Cart.addById(81)">Sos Kabayaki <span>+4 PLN</span></button>
+      </div>
+    </div>
+
     <div class="cart-sidebar__footer" id="cart-footer" style="display:none;">
       <div class="cart-sidebar__row"><span>Suma częściowa:</span><span id="cart-subtotal">0 PLN</span></div>
       <div class="cart-sidebar__row"><span>Dostawa:</span><span id="cart-delivery">10 PLN</span></div>

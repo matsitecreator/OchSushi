@@ -17,8 +17,42 @@ document.addEventListener('DOMContentLoaded', () => {
     grid.addEventListener('click', function(e) {
       const btn = e.target.closest('.menu-card__add-btn');
       if (!btn) return;
+
       const id = parseInt(btn.dataset.id);
       const item = window.menuData.find(i => i.id === id);
+      
+      // Flying animation
+      const card = btn.closest('.menu-card');
+      const img = card ? card.querySelector('.menu-card__img') : null;
+      const cartIcon = document.querySelector('.navbar__cart') || document.getElementById('mobile-cart-fab');
+      
+      if (img && cartIcon) {
+        const flyingImg = img.cloneNode();
+        flyingImg.classList.add('flying-item');
+        const imgRect = img.getBoundingClientRect();
+        const cartRect = cartIcon.getBoundingClientRect();
+        
+        flyingImg.style.left = imgRect.left + 'px';
+        flyingImg.style.top = imgRect.top + 'px';
+        flyingImg.style.width = imgRect.width + 'px';
+        flyingImg.style.height = imgRect.height + 'px';
+        flyingImg.style.transition = 'left 0.8s cubic-bezier(0.2, 1, 0.3, 1), top 0.8s cubic-bezier(0.5, 0, 0.7, 1)';
+        
+        document.body.appendChild(flyingImg);
+        
+        // Trigger reflow
+        flyingImg.getBoundingClientRect();
+        
+        flyingImg.style.left = (cartRect.left + cartRect.width / 2 - 25) + 'px';
+        flyingImg.style.top = (cartRect.top + cartRect.height / 2 - 25) + 'px';
+        
+        setTimeout(() => {
+          flyingImg.remove();
+          cartIcon.classList.add('cart-bounce');
+          setTimeout(() => cartIcon.classList.remove('cart-bounce'), 400);
+        }, 800);
+      }
+
       if (item) Cart.add(item);
     });
   }

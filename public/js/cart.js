@@ -95,9 +95,14 @@ window.Cart = {
     }
 
     // Cart items
+    const progressBar = document.getElementById('cart-progress-container');
+    const cartUpsell = document.getElementById('cart-upsell');
+
     if (this.items.length === 0) {
       if (itemsEl) itemsEl.innerHTML = '<p class="cart-sidebar__empty">Koszyk jest pusty</p>';
       if (footerEl) footerEl.style.display = 'none';
+      if (progressBar) progressBar.style.display = 'none';
+      if (cartUpsell) cartUpsell.style.display = 'none';
       return;
     }
 
@@ -129,6 +134,29 @@ window.Cart = {
     if (subtotalEl) subtotalEl.textContent = subtotal + ' PLN';
     if (deliveryEl) deliveryEl.textContent = delivery === 0 ? 'GRATIS!' : delivery + ' PLN';
     if (totalEl) totalEl.textContent = total + ' PLN';
+
+    // Progress bar logic
+    if (progressBar) {
+      progressBar.style.display = 'block';
+      const progressText = document.getElementById('cart-progress-text');
+      const amountLeft = 100 - subtotal;
+      
+      if (amountLeft <= 0) {
+        progressText.innerHTML = '🎉 <strong>Mamy to!</strong> Dostawa jest za darmo!';
+        document.getElementById('cart-progress-fill').style.width = '100%';
+        document.getElementById('cart-progress-fill').style.backgroundColor = '#4CAF50';
+      } else {
+        progressText.innerHTML = `Brakuje Ci jeszcze <strong>${amountLeft} PLN</strong> do darmowej dostawy!`;
+        const percentage = (subtotal / 100) * 100;
+        document.getElementById('cart-progress-fill').style.width = percentage + '%';
+        document.getElementById('cart-progress-fill').style.backgroundColor = 'var(--primary)';
+      }
+    }
+
+    // Upsell logic
+    if (cartUpsell) {
+      cartUpsell.style.display = 'block';
+    }
     if (checkoutTotalEl) checkoutTotalEl.textContent = total + ' PLN';
   },
 
@@ -160,6 +188,12 @@ window.Cart = {
     // Mobile FAB
     const mobileFab = document.getElementById('mobile-cart-fab');
     if (mobileFab) mobileFab.addEventListener('click', () => this.openSidebar());
+  },
+
+  addById(id) {
+    if (!window.menuData) return;
+    const item = window.menuData.find(i => i.id === id);
+    if (item) this.add(item);
   }
 };
 

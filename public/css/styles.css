@@ -834,3 +834,109 @@ body.cart-open {
 .legal-nav__inner { display: flex; align-items: center; justify-content: space-between; }
 .legal-nav__logo { font-family: var(--font-heading); font-size: 1.4rem; font-weight: 800; color: var(--white); }
 .legal-nav__back { color: var(--primary); font-weight: 500; }
+
+/* ============================================
+   CART WOW FEATURES (Progress Bar & Upsell)
+   ============================================ */
+
+/* Progress Bar */
+.cart-progress {
+  padding: 15px 20px 5px;
+  background: var(--light-grey);
+  border-bottom: 1px solid var(--border-color);
+}
+.cart-progress__text {
+  font-size: 0.85rem;
+  color: var(--dark);
+  margin-bottom: 8px;
+  text-align: center;
+}
+.cart-progress__text strong {
+  color: var(--primary);
+}
+.cart-progress__bar {
+  height: 8px;
+  background: #e0e0e0;
+  border-radius: 4px;
+  overflow: hidden;
+  position: relative;
+}
+.cart-progress__fill {
+  height: 100%;
+  background: var(--primary);
+  width: 0%;
+  transition: width 0.5s ease-in-out, background-color 0.3s;
+}
+
+/* Upsell Section */
+.cart-upsell {
+  padding: 15px 20px;
+  background: rgba(196,135,142,0.05);
+  border-top: 1px dashed rgba(196,135,142,0.3);
+  margin-top: auto;
+}
+.cart-upsell__title {
+  font-family: var(--font-heading);
+  font-size: 0.95rem;
+  color: var(--dark);
+  margin-bottom: 10px;
+}
+.cart-upsell__items {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 5px;
+  scrollbar-width: none; /* Firefox */
+}
+.cart-upsell__items::-webkit-scrollbar {
+  display: none; /* Chrome */
+}
+.cart-upsell__btn {
+  flex: 0 0 auto;
+  padding: 6px 12px;
+  background: var(--white);
+  border: 1px solid var(--primary-light);
+  border-radius: var(--radius-full);
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--dark);
+  cursor: pointer;
+  transition: all 0.2s;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+}
+.cart-upsell__btn span {
+  color: var(--primary);
+  font-size: 0.75rem;
+}
+.cart-upsell__btn:hover {
+  background: var(--primary-light);
+  transform: translateY(-2px);
+}
+
+/* Flying Animation */
+.flying-item {
+  position: fixed;
+  z-index: 9999;
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  object-fit: cover;
+  box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+  pointer-events: none;
+  animation: flyToCart 0.8s cubic-bezier(0.2, 1, 0.3, 1) forwards;
+}
+@keyframes flyToCart {
+  0% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.2); opacity: 0.8; }
+  100% { transform: scale(0.2); opacity: 0; }
+}
+.cart-bounce {
+  animation: cartBounce 0.4s ease;
+}
+@keyframes cartBounce {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.2); }
+}
