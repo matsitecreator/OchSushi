@@ -290,15 +290,63 @@ ul { list-style: none; }
 .menu-card__add-btn:hover { background: var(--primary); transform: scale(1.05); }
 .menu-card__add-btn svg { width: 16px; height: 16px; }
 
-/* Cards without image */
-.menu-card--no-img {
-  border-top: 5px solid var(--primary);
-  background: linear-gradient(145deg, var(--white) 0%, rgba(196,135,142,0.05) 100%);
+/* Placeholder for cards without image */
+.menu-card__placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #2D2D2D 0%, #3a3a3a 40%, #C4878E 100%);
+  position: relative;
+  overflow: hidden;
 }
-.menu-card--no-img .menu-card__body { padding: 32px 28px; }
-.menu-card--no-img .menu-card__name { font-size: 1.25rem; margin-bottom: 8px; }
-.menu-card--no-img .menu-card__price { font-size: 1.3rem; }
-.menu-card--no-img .menu-card__desc { margin-bottom: 24px; font-size: 0.95rem; }
+.menu-card__placeholder::before {
+  content: '';
+  position: absolute;
+  top: -30%;
+  right: -30%;
+  width: 200px;
+  height: 200px;
+  background: radial-gradient(circle, rgba(196,135,142,0.3) 0%, transparent 70%);
+  border-radius: 50%;
+}
+.menu-card__placeholder::after {
+  content: '';
+  position: absolute;
+  bottom: -20%;
+  left: -20%;
+  width: 150px;
+  height: 150px;
+  background: radial-gradient(circle, rgba(255,255,255,0.08) 0%, transparent 70%);
+  border-radius: 50%;
+}
+.menu-card__placeholder-icon {
+  font-size: 3rem;
+  margin-bottom: 8px;
+  filter: drop-shadow(0 2px 8px rgba(0,0,0,0.3));
+  z-index: 1;
+  animation: floatIcon 3s ease-in-out infinite;
+}
+@keyframes floatIcon {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+.menu-card__placeholder-name {
+  color: rgba(255,255,255,0.9);
+  font-family: var(--font-heading);
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-align: center;
+  padding: 0 16px;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  z-index: 1;
+  text-shadow: 0 1px 4px rgba(0,0,0,0.4);
+}
+.menu-card__placeholder .menu-card__category {
+  background: rgba(255,255,255,0.15);
+  backdrop-filter: blur(8px);
+}
 
 /* ============================================
    ABOUT
