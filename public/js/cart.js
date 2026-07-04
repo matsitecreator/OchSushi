@@ -109,9 +109,14 @@ window.Cart = {
     if (footerEl) footerEl.style.display = 'block';
 
     if (itemsEl) {
-      itemsEl.innerHTML = this.items.map(item => `
+      itemsEl.innerHTML = this.items.map(item => {
+        const imgHtml = item.image 
+          ? `<img src="${item.image}" alt="${item.name}" class="cart-item__img">`
+          : `<div class="cart-item__img cart-item__img--placeholder">🍣</div>`;
+          
+        return `
         <div class="cart-item" data-id="${item.id}">
-          <img src="${item.image}" alt="${item.name}" class="cart-item__img">
+          ${imgHtml}
           <div class="cart-item__info">
             <div class="cart-item__name">${item.name}</div>
             <div class="cart-item__price">${item.price * item.quantity} PLN</div>
@@ -123,7 +128,7 @@ window.Cart = {
             </div>
           </div>
         </div>
-      `).join('');
+      `}).join('');
     }
 
     // Totals
