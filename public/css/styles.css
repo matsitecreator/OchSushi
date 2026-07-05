@@ -61,6 +61,16 @@ ul { list-style: none; }
 .btn--primary {
   background: linear-gradient(135deg, var(--primary), var(--primary-dark));
   color: var(--white); box-shadow: 0 4px 15px rgba(196,135,142,0.4);
+  position: relative; overflow: hidden;
+}
+.btn--primary::after {
+  content: ''; position: absolute; top: 0; left: -100%; width: 50%; height: 100%;
+  background: linear-gradient(to right, rgba(255,255,255,0) 0%, rgba(255,255,255,0.4) 50%, rgba(255,255,255,0) 100%);
+  transform: skewX(-25deg); animation: shine 3.5s infinite;
+}
+@keyframes shine {
+  0% { left: -100%; }
+  20%, 100% { left: 200%; }
 }
 .btn--primary:hover { transform: translateY(-2px); box-shadow: var(--shadow-glow); color: var(--white); }
 .btn--lg { padding: 16px 36px; font-size: 1.1rem; }
@@ -179,6 +189,11 @@ ul { list-style: none; }
 .hero__logo {
   display: block; width: 320px; height: auto; margin: 0 auto 32px;
   filter: drop-shadow(0 4px 30px rgba(0,0,0,0.4));
+  animation: levitate 4s ease-in-out infinite;
+}
+@keyframes levitate {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-15px); }
 }
 .hero__title {
   font-family: var(--font-heading); font-size: clamp(2.5rem, 7vw, 4.5rem);
