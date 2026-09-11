@@ -1,0 +1,16 @@
+OCH! SUSHI - projekt ulotki, 10.09.2026
+
+Format netto: A3 poziomo, 420 x 297 mm. Składanie w C.
+Zewnętrzna strona (strona 1), od lewej: skrzydełko 138 mm / tył 141 mm / okładka 141 mm.
+Wewnętrzna strona (strona 2), od lewej: 141 mm / 141 mm / 138 mm.
+Wersja ze spadami: 426 x 303 mm, po 3 mm z każdej strony, ustawiony TrimBox.
+Znaczniki zgięć występują tylko na spadzie. Schemat falcowania należy dopasować do szablonu wybranej drukarni.
+
+To projekt do akceptacji. PDF zawiera fotografie RGB, nie jest certyfikowanym PDF/X. Profil barwny i wymagania produkcyjne należy ustalić z drukarnią.
+Zachowano wszystkie 18 zestawów i ich składy z prototypu. Poprawiono podstawową interpunkcję i oczywiste literówki (awokado, mango, togarashi).
+Cen nie dodano, ponieważ nie ma ich w prototypie. Godziny i dane kontaktowe pochodzą z prototypu.
+Otwarcie: koniec września - zgodnie z informacją zamawiającego, bez daty dziennej.
+QR: https://www.ochsushi.pl/ - zwykły link bez płatnego serwisu QR.
+Użyte nowe zdjęcia: nr 14 na okładce, nr 4 na skrzydełku, nr 3 na tyle. Oryginały nie zostały zmienione, zastosowano kadrowanie w układzie strony.
+
+Przed drukiem potwierdzić: menu i nazwy kategorii (w tym STARA KARTA), godziny, termin otwarcia oraz docelowy format i sposób składania.
