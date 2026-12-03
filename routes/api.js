@@ -14,10 +14,21 @@ const stripe = process.env.STRIPE_SECRET_KEY
 
 const DELIVERY_FEE = parseInt(process.env.DELIVERY_FEE) || 10;
 const FREE_DELIVERY_THRESHOLD = parseInt(process.env.FREE_DELIVERY_THRESHOLD) || 100;
+const SITE_IN_PREPARATION = process.env.MAINTENANCE_MODE !== 'false';
 
 /* ========== HEALTH CHECK ========== */
 router.get('/health', (req, res) => {
-  res.json({ status: 'ok', timestamp: new Date(), stripe: !!stripe });
+  res.json({ status: 'ok', maintenance: SITE_IN_PREPARATION, timestamp: new Date(), stripe: !!stripe });
+});
+
+/* ========== MAINTENANCE GUARD ========== */
+router.use((req, res, next) => {
+  if (SITE_IN_PREPARATION) {
+    return res.status(503).json({
+      error: 'Strona jest obecnie w przygotowaniu. Zamówienia online są tymczasowo wyłączone.'
+    });
+  }
+  next();
 });
 
 /* ========== CREATE PAYMENT INTENT ========== */
