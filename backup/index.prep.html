@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>OCH! SUSHI – Strona w przygotowaniu | Sushi Warszawa</title>
+  <meta name="description" content="OCH! SUSHI Warszawa – strona w przygotowaniu. Wkrótce wracamy z zaktualizowaną ofertą. Kontakt: tel. 453 338 734, ul. Częstochowska 1a.">
+  <meta property="og:title" content="OCH! SUSHI – Strona w przygotowaniu">
+  <meta property="og:description" content="Pracujemy nad aktualizacją naszej oferty. Wkrótce wracamy!">
+  <meta property="og:type" content="website">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+  <link rel="icon" type="image/png" sizes="512x512" href="images/logo.png">
+
+  <style>
+    .prep-page {
+      position: relative;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      background: #1a1a1a url('images/hero.png') center/cover no-repeat;
+      color: var(--white);
+      overflow-x: hidden;
+    }
+
+    .prep-page__overlay {
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(circle at 50% 25%, rgba(196, 135, 142, 0.18) 0%, transparent 55%),
+        linear-gradient(180deg, rgba(20, 20, 20, 0.82) 0%, rgba(20, 20, 20, 0.72) 50%, rgba(16, 16, 16, 0.92) 100%);
+      z-index: 1;
+    }
+
+    .prep-main {
+      position: relative;
+      z-index: 2;
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 48px 20px;
+    }
+
+    .prep-card {
+      width: 100%;
+      max-width: 780px;
+      background: rgba(26, 26, 26, 0.72);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 28px;
+      padding: 52px 40px;
+      text-align: center;
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.45);
+    }
+
+    .prep-logo {
+      width: 240px;
+      max-width: 70%;
+      height: auto;
+      margin: 0 auto 28px;
+      filter: drop-shadow(0 6px 28px rgba(0, 0, 0, 0.45));
+      animation: levitate 4s ease-in-out infinite;
+    }
+
+    .prep-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 18px;
+      border-radius: var(--radius-full);
+      background: rgba(196, 135, 142, 0.16);
+      border: 1px solid rgba(196, 135, 142, 0.4);
+      color: var(--primary-light);
+      font-family: var(--font-heading);
+      font-size: 0.8rem;
+      font-weight: 700;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      margin-bottom: 20px;
+    }
+
+    .prep-badge__dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--primary);
+      box-shadow: 0 0 12px var(--primary);
+      animation: prep-pulse 1.8s ease-in-out infinite;
+    }
+
+    @keyframes prep-pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.8); }
+    }
+
+    .prep-title {
+      font-family: var(--font-heading);
+      font-size: clamp(2rem, 5vw, 3.25rem);
+      font-weight: 800;
+      color: var(--white);
+      line-height: 1.15;
+      margin-bottom: 16px;
+    }
+
+    .prep-desc {
+      max-width: 560px;
+      margin: 0 auto 36px;
+      font-size: 1.05rem;
+      line-height: 1.75;
+      color: rgba(255, 255, 255, 0.8);
+    }
+
+    .prep-info-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      text-align: left;
+      margin-bottom: 32px;
+    }
+
+    .prep-info-item {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 16px;
+      padding: 20px;
+    }
+
+    .prep-info-item__label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--font-heading);
+      font-size: 0.82rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--primary);
+      margin-bottom: 8px;
+    }
+
+    .prep-info-item__value {
+      font-size: 0.94rem;
+      line-height: 1.6;
+      color: rgba(255, 255, 255, 0.88);
+    }
+
+    .prep-info-item__value a {
+      color: var(--white);
+      font-weight: 600;
+    }
+
+    .prep-info-item__value a:hover {
+      color: var(--primary-light);
+    }
+
+    .prep-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 14px;
+    }
+
+    .prep-btn-secondary {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--white);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+
+    .prep-btn-secondary:hover {
+      background: rgba(255, 255, 255, 0.16);
+      color: var(--white);
+      transform: translateY(-2px);
+    }
+
+    .prep-footer {
+      position: relative;
+      z-index: 2;
+      text-align: center;
+      padding: 20px 24px 28px;
+      font-size: 0.85rem;
+      color: rgba(255, 255, 255, 0.55);
+    }
+
+    .prep-footer a {
+      color: rgba(255, 255, 255, 0.78);
+    }
+
+    .prep-footer a:hover {
+      color: var(--primary-light);
+    }
+
+    .prep-footer__links {
+      margin-top: 6px;
+      font-size: 0.8rem;
+      color: rgba(255, 255, 255, 0.42);
+    }
+
+    @media (max-width: 767px) {
+      .prep-card {
+        padding: 36px 20px;
+        border-radius: 22px;
+      }
+
+      .prep-logo {
+        width: 185px;
+        margin-bottom: 22px;
+      }
+
+      .prep-info-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .prep-desc {
+        font-size: 0.96rem;
+        margin-bottom: 28px;
+      }
+    }
+  </style>
+</head>
+<body class="prep-page">
+  <div class="prep-page__overlay"></div>
+
+  <main class="prep-main">
+    <section class="prep-card" aria-labelledby="prep-heading">
+      <img src="images/logo.png" alt="OCH! SUSHI" class="prep-logo">
+
+      <div class="prep-badge">
+        <span class="prep-badge__dot" aria-hidden="true"></span>
+        Aktualizacja oferty
+      </div>
+
+      <h1 id="prep-heading" class="prep-title">Strona w przygotowaniu</h1>
+      <p class="prep-desc">
+        Obecnie pracujemy nad aktualizacją naszego menu oraz systemu zamówień online.
+        Już wkrótce wracamy z pełną ofertą. Dziękujemy za cierpliwość!
+      </p>
+
+      <div class="prep-info-grid">
+        <div class="prep-info-item">
+          <div class="prep-info-item__label">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+            Adres
+          </div>
+          <div class="prep-info-item__value">
+            OCH! SUSHI<br>
+            ul. Częstochowska 1a<br>
+            Warszawa
+          </div>
+        </div>
+
+        <div class="prep-info-item">
+          <div class="prep-info-item__label">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+            Kontakt
+          </div>
+          <div class="prep-info-item__value">
+            Tel: <a href="tel:+48453338734">453 338 734</a><br>
+            Email: <a href="mailto:ochsushi@wp.pl">ochsushi@wp.pl</a>
+          </div>
+        </div>
+
+        <div class="prep-info-item">
+          <div class="prep-info-item__label">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            Godziny otwarcia
+          </div>
+          <div class="prep-info-item__value">
+            Pon – Czw: 12:00 – 21:00<br>
+            Pt – Sob: 12:00 – 22:00<br>
+            Niedziela: 12:00 – 21:00
+          </div>
+        </div>
+      </div>
+
+      <div class="prep-actions">
+        <a href="tel:+48453338734" class="btn btn--primary">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+          Zadzwoń: 453 338 734
+        </a>
+        <a href="mailto:ochsushi@wp.pl" class="btn prep-btn-secondary">
+          Napisz wiadomość
+        </a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="prep-footer">
+    <p>&copy; 2026 OCH! SUSHI – Wszelkie prawa zastrzeżone.</p>
+    <p class="prep-footer__links">
+      <a href="regulamin.html">Regulamin</a> &middot;
+      <a href="polityka-prywatnosci.html">Polityka prywatności</a> &middot;
+      Realizacja: <a href="https://mpscale.pl" target="_blank" rel="noopener noreferrer"><strong>mpscale.pl</strong></a>
+    </p>
+  </footer>
+</body>
+</html>
