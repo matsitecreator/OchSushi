@@ -249,6 +249,12 @@ ul { list-style: none; }
 .menu-filter-btn.active {
   background: var(--primary); border-color: var(--primary); color: var(--white);
 }
+.menu-allergen-note {
+  text-align: center; font-size: 0.9rem; color: var(--medium-grey);
+  margin: -24px auto 32px; padding: 8px 18px; max-width: fit-content;
+  background: var(--primary-light); border-radius: var(--radius-full);
+}
+.menu-allergen-note span { color: var(--primary-dark); font-weight: 700; margin-right: 4px; }
 .menu-grid {
   display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 28px;
 }
