@@ -14,7 +14,7 @@ const stripe = process.env.STRIPE_SECRET_KEY
 
 const DELIVERY_FEE = parseInt(process.env.DELIVERY_FEE) || 10;
 const FREE_DELIVERY_THRESHOLD = parseInt(process.env.FREE_DELIVERY_THRESHOLD) || 100;
-const SITE_IN_PREPARATION = process.env.MAINTENANCE_MODE === 'true';
+const SITE_IN_PREPARATION = process.env.MAINTENANCE_MODE !== 'false';
 
 /* ========== HEALTH CHECK ========== */
 router.get('/health', (req, res) => {
