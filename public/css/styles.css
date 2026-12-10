@@ -440,6 +440,9 @@ ul { list-style: none; }
    CONTACT
    ============================================ */
 .contact-section { padding: 100px 0; background: var(--light-grey); }
+.contact-brand-name {
+  margin-top: 10px; font-size: 1.1rem; font-weight: 600; color: var(--primary-dark);
+}
 .contact-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; }
 @media (max-width: 767px) { .contact-grid { grid-template-columns: 1fr; } }
 .contact-info__item {
