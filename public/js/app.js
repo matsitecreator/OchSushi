@@ -166,15 +166,19 @@ function renderMenu(category) {
 
   grid.innerHTML = items.map(item => {
     const hasImg = item.image && item.image !== 'null';
+    const catObj = window.menuCategories ? window.menuCategories.find(c => c.id === item.category) : null;
+    const catLabel = catObj ? catObj.label : item.category.replace(/-/g, ' ');
+    const isLocalOrVoucher = hasImg && (!item.image.startsWith('http') || item.category === 'bony-podarunkowe');
+    const imgClass = isLocalOrVoucher ? 'menu-card__img menu-card__img--nocrop' : 'menu-card__img';
     const imgBlock = hasImg ? `
       <div class="menu-card__img-wrap">
-        <img src="${item.image}" alt="${item.name}" class="menu-card__img" loading="lazy">
-        <span class="menu-card__category">${item.category}</span>
+        <img src="${item.image}" alt="${item.name}" class="${imgClass}" loading="lazy">
+        <span class="menu-card__category">${catLabel}</span>
       </div>` : `
       <div class="menu-card__img-wrap menu-card__placeholder">
         <span class="menu-card__placeholder-icon">🍣</span>
         <span class="menu-card__placeholder-name">${item.name}</span>
-        <span class="menu-card__category">${item.category.replace(/-/g, ' ')}</span>
+        <span class="menu-card__category">${catLabel}</span>
       </div>`;
     return `
     <div class="menu-card animate-on-scroll animate-in" data-id="${item.id}">

@@ -87,11 +87,8 @@ window.menuData = [
   { id: 82, name: "SOS CHILIDŻEM", category: "dodatki", price: 4, description: "", image: null },
   { id: 83, name: "SOS ZIELONY", category: "dodatki", price: 4, description: "", image: null },
   { id: 84, name: "SOS MAJONEZOWY", category: "dodatki", price: 4, description: "", image: null },
-  { id: 85, name: "IMBIR", category: "dodatki", price: 4, description: "", image: null },
-  { id: 86, name: "WASABI", category: "dodatki", price: 5, description: "", image: null },
-  { id: 87, name: "Bon 50", category: "bony-podarunkowe", price: 50, description: "Bon podarunkowy o wartości 50 zł do wykorzystania w OCH! SUSHI", image: "https://restaumatic-production.imgix.net/uploads/accounts/27045/media_library/7bdb2ec2-017f-43ab-a2cc-9dc87715a96f.jpg?auto=compress,format&w=400&h=300&fit=crop" },
-  { id: 88, name: "Bon 100", category: "bony-podarunkowe", price: 100, description: "Bon podarunkowy o wartości 100 zł do wykorzystania w OCH! SUSHI", image: "https://restaumatic-production.imgix.net/uploads/accounts/27045/media_library/b8c85aaf-304e-4ff6-b1d8-a60529f79cc3.jpg?auto=compress,format&w=400&h=300&fit=crop" },
-  { id: 89, name: "Bon 150", category: "bony-podarunkowe", price: 150, description: "Bon podarunkowy o wartości 150 zł do wykorzystania w OCH! SUSHI", image: "https://restaumatic-production.imgix.net/uploads/accounts/27045/media_library/fd97ff61-d0cd-46c5-b02f-0b0c1853b779.jpg?auto=compress,format&w=400&h=300&fit=crop" },
+  { id: 85, name: "IMBIR", category: "dodatki", price: 4, description: "", image: "images/dodatek-imbir.jpg" },
+  { id: 86, name: "WASABI", category: "dodatki", price: 5, description: "", image: "images/dodatek-wasabi.jpg" },
   { id: 90, name: "AUTOBUS - 6 szt.", category: "rolki-nowosci", price: 40, description: "Rolka bez ryżu - tamago, sałatka krabowa, krewetka w tempurze, łosoś, warzywa", image: "https://restaumatic-production.imgix.net/uploads/accounts/27045/media_library/69af4bda-2406-47ef-97cb-91e83968d9eb.jpg?auto=compress,format&w=400&h=300&fit=crop" },
   { id: 91, name: "URAMAK ŁOSOŚ - 6 szt.", category: "rolki-nowosci", price: 35, description: "łosoś w panko, sałatka goma, warzywa - owinięte w mango, żurawina, migdały", image: "https://restaumatic-production.imgix.net/uploads/accounts/27045/media_library/efb761e0-59bb-403b-aa0f-fee546f4402a.jpg?auto=compress,format&w=400&h=300&fit=crop" },
   { id: 92, name: "URAMAKI KREWETKA - WĘGORZ - 6 szt.", category: "rolki-nowosci", price: 43, description: "Uramaki krewetka w tempurze, warzywa, owinięte węgorzem, tatar z łososia, sosy", image: "https://restaumatic-production.imgix.net/uploads/accounts/27045/media_library/f4b3978d-5720-4610-9c7a-7b962894c746.jpg?auto=compress,format&w=400&h=300&fit=crop" },
@@ -100,7 +97,10 @@ window.menuData = [
   { id: 95, name: "FUTOMAKI KACZKA - 6 szt.", category: "rolki-nowosci", price: 40, description: "Futomaki kaczka w tempurze, majonez, warzywa polane sosami", image: "https://restaumatic-production.imgix.net/uploads/accounts/27045/media_library/9f09b8a1-e4a8-4213-9ffb-de0cb3c547f7.jpg?auto=compress,format&w=400&h=300&fit=crop" },
   { id: 96, name: "FUTO TOFU - 6 szt.", category: "rolki-nowosci", price: 32, description: "Futomaki smażone tofu, serek, warzywa", image: "https://restaumatic-production.imgix.net/uploads/accounts/27045/media_library/3d1aa53f-9632-4e11-bebd-d11dc2f52fa5.jpg?auto=compress,format&w=400&h=300&fit=crop" },
   { id: 97, name: "FUTO CRAB SCHELL - 6 szt.", category: "rolki-nowosci", price: 42, description: "crab schell w tempurze, majonez, warzywa", image: "https://restaumatic-production.imgix.net/uploads/accounts/27045/media_library/e965ffde-2d96-4d8c-961b-67a54b1cfcb2.jpg?auto=compress,format&w=400&h=300&fit=crop" },
-  { id: 98, name: "FUTO krewetka na maśle czosnkowym", category: "rolki-nowosci", price: 40, description: "futomaki z krewetką smażoną na maśle czosnkowym + warzywa, sosy", image: null }
+  { id: 98, name: "FUTO krewetka na maśle czosnkowym", category: "rolki-nowosci", price: 40, description: "futomaki z krewetką smażoną na maśle czosnkowym + warzywa, sosy", image: null },
+  { id: 87, name: "Bon 50", category: "bony-podarunkowe", price: 50, description: "Bon podarunkowy o wartości 50 zł do wykorzystania w OCH! SUSHI", image: "https://restaumatic-production.imgix.net/uploads/accounts/27045/media_library/7bdb2ec2-017f-43ab-a2cc-9dc87715a96f.jpg?auto=compress,format&w=400&h=300&fit=crop" },
+  { id: 88, name: "Bon 100", category: "bony-podarunkowe", price: 100, description: "Bon podarunkowy o wartości 100 zł do wykorzystania w OCH! SUSHI", image: "https://restaumatic-production.imgix.net/uploads/accounts/27045/media_library/b8c85aaf-304e-4ff6-b1d8-a60529f79cc3.jpg?auto=compress,format&w=400&h=300&fit=crop" },
+  { id: 89, name: "Bon 150", category: "bony-podarunkowe", price: 150, description: "Bon podarunkowy o wartości 150 zł do wykorzystania w OCH! SUSHI", image: "https://restaumatic-production.imgix.net/uploads/accounts/27045/media_library/fd97ff61-d0cd-46c5-b02f-0b0c1853b779.jpg?auto=compress,format&w=400&h=300&fit=crop" }
 ];
 
 window.menuCategories = [
@@ -121,6 +121,6 @@ window.menuCategories = [
   { id: "special-roll", label: "Special roll" },
   { id: "tamago-maki", label: "Tamago maki" },
   { id: "dodatki", label: "DODATKI" },
-  { id: "bony-podarunkowe", label: "BONY PODARUNKOWE" },
-  { id: "rolki-nowosci", label: "ROLKI NOWOŚCI" }
+  { id: "rolki-nowosci", label: "ROLKI NOWOŚCI" },
+  { id: "bony-podarunkowe", label: "BONY PODARUNKOWE" }
 ];
