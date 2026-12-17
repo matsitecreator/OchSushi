@@ -1,5 +1,5 @@
 /**
- * OCH! SUSHI – Stripe Checkout Integration (Payment Element)
+ * OCH! SUSHI – Stripe Checkout & Cash Order Integration
  */
 
 const stripePublicKey = 'pk_live_51TgXcXRxRXOvvDzX65X8JjryJ4rguNg7p8WmtJX9roYnwY5FELXQR6SFMcFZxsPzErGGGWcDXp3QwZkbzOrav5OB006HVoBXtU';
@@ -12,6 +12,29 @@ document.addEventListener('DOMContentLoaded', () => {
   initCheckout();
   checkPaymentStatus();
 });
+
+function getSelectedPaymentMethod() {
+  const checked = document.querySelector('input[name="paymentMethod"]:checked');
+  return checked ? checked.value : 'online';
+}
+
+function getSelectedDeliveryMethod() {
+  const checked = document.querySelector('input[name="deliveryMethod"]:checked');
+  return checked ? checked.value : 'delivery';
+}
+
+function updateOrderTotalsUI() {
+  const total = Cart.getTotal();
+  const checkoutTotal = document.getElementById('checkout-total');
+  const payBtnText = document.getElementById('pay-btn-text');
+  const isCash = getSelectedPaymentMethod() === 'cash';
+
+  if (checkoutTotal) checkoutTotal.textContent = total + ' PLN';
+  if (payBtnText) {
+    payBtnText.textContent = isCash ? `Zamów ${total} PLN` : `Zapłać ${total} PLN`;
+  }
+  return total;
+}
 
 function initCheckout() {
   const checkoutBtn = document.getElementById('checkout-btn');
@@ -34,9 +57,19 @@ function initCheckout() {
   if (successClose) successClose.addEventListener('click', closeSuccessModal);
 
   // Zmiana opcji dostawy aktualizuje kwotę
-  const deliveryRadios = document.querySelectorAll('input[name="deliveryMethod"]');
-  deliveryRadios.forEach(radio => {
-    radio.addEventListener('change', updatePaymentIntentAmount);
+  document.querySelectorAll('input[name="deliveryMethod"]').forEach(radio => {
+    radio.addEventListener('change', () => {
+      Cart.render();
+      updateOrderTotalsUI();
+      if (getSelectedPaymentMethod() === 'online') {
+        updatePaymentIntentAmount();
+      }
+    });
+  });
+
+  // Zmiana metody płatności (online vs gotówka)
+  document.querySelectorAll('input[name="paymentMethod"]').forEach(radio => {
+    radio.addEventListener('change', handlePaymentMethodChange);
   });
 
   try {
@@ -48,87 +81,104 @@ function initCheckout() {
   }
 }
 
-async function openCheckoutModal() {
-  const modal = document.getElementById('checkout-modal');
-  const backdrop = document.getElementById('checkout-backdrop');
-  const checkoutTotal = document.getElementById('checkout-total');
-  const payBtnText = document.getElementById('pay-btn-text');
+async function handlePaymentMethodChange() {
+  const errorEl = document.getElementById('card-errors');
+  const stripeGroup = document.getElementById('stripe-payment-group');
+  const isCash = getSelectedPaymentMethod() === 'cash';
+
+  if (errorEl) errorEl.textContent = '';
+  if (stripeGroup) stripeGroup.style.display = isCash ? 'none' : 'block';
+  updateOrderTotalsUI();
+
+  if (!isCash) {
+    await ensureStripeElement();
+  }
+}
+
+async function ensureStripeElement() {
   const cardContainer = document.getElementById('card-element');
-
-  if (modal) modal.style.display = 'block';
-  if (backdrop) backdrop.style.display = 'block';
-  document.body.classList.add('modal-open');
-
-  const total = Cart.getTotal();
-  if (checkoutTotal) checkoutTotal.textContent = total + ' PLN';
-  if (payBtnText) payBtnText.textContent = `Zapłać ${total} PLN`;
+  const payBtn = document.getElementById('pay-btn');
 
   if (!stripe) {
-    if (cardContainer) cardContainer.innerHTML = '<p style="color:#999;font-size:0.9rem;padding:4px 0;">⚙️ Konfiguracja Stripe (DEMO MODE)</p>';
+    if (cardContainer) {
+      cardContainer.innerHTML = '<p style="color:#999;font-size:0.9rem;padding:4px 0;">⚙️ Konfiguracja Stripe (DEMO MODE)</p>';
+    }
     return;
   }
 
-  const deliveryMethod = document.querySelector('input[name="deliveryMethod"]:checked').value;
+  if (paymentElement) {
+    await updatePaymentIntentAmount();
+    return;
+  }
+
+  const deliveryMethod = getSelectedDeliveryMethod();
   const orderItems = Cart.items.map(i => ({ id: i.id, name: i.name, price: i.price, quantity: i.quantity }));
 
-  // Blokujemy przycisk póki element się ładuje
-  const payBtn = document.getElementById('pay-btn');
   if (payBtn) payBtn.disabled = true;
 
   try {
-    // Jeśli nie mamy jeszcze elementu, to pobieramy intent
-    if (!paymentElement) {
-      if (cardContainer) cardContainer.innerHTML = '<p>Ładowanie metod płatności...</p>';
-      
-      const response = await fetch('/api/create-payment-intent', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ items: orderItems, deliveryMethod })
-      });
-      const data = await response.json();
-      
-      currentClientSecret = data.clientSecret;
-      currentPaymentIntentId = data.paymentIntentId;
-      currentOrderId = data.orderId;
+    if (cardContainer) cardContainer.innerHTML = '<p>Ładowanie metod płatności...</p>';
 
-      if (currentClientSecret) {
-        elements = stripe.elements({ 
-          clientSecret: currentClientSecret,
-          appearance: {
-            theme: 'stripe',
-            variables: { colorPrimary: '#C4878E', fontFamily: 'Inter, sans-serif' }
-          },
-          locale: 'pl'
-        });
-        
-        paymentElement = elements.create('payment', { layout: 'tabs' });
-        if (cardContainer) cardContainer.innerHTML = '';
-        paymentElement.mount('#card-element');
-      }
-    } else {
-      // Mamy już element, uaktualnijmy tylko kwotę
-      await updatePaymentIntentAmount();
+    const response = await fetch('/api/create-payment-intent', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ items: orderItems, deliveryMethod })
+    });
+    const data = await response.json();
+
+    if (!response.ok || data.error) {
+      throw new Error(data.error || 'Nie udało się zainicjować płatności.');
+    }
+
+    currentClientSecret = data.clientSecret;
+    currentPaymentIntentId = data.paymentIntentId;
+    currentOrderId = data.orderId;
+
+    if (currentClientSecret) {
+      elements = stripe.elements({
+        clientSecret: currentClientSecret,
+        appearance: {
+          theme: 'stripe',
+          variables: { colorPrimary: '#C4878E', fontFamily: 'Inter, sans-serif' }
+        },
+        locale: 'pl'
+      });
+
+      paymentElement = elements.create('payment', {
+        layout: 'tabs',
+        paymentMethodOrder: ['card', 'p24', 'blik']
+      });
+      if (cardContainer) cardContainer.innerHTML = '';
+      paymentElement.mount('#card-element');
     }
   } catch (e) {
     console.error(e);
-    if (cardContainer) cardContainer.innerHTML = '<p style="color:red;">Błąd ładowania płatności.</p>';
+    if (cardContainer) {
+      cardContainer.innerHTML = '<p style="color:#e74c3c;font-size:0.9rem;">Nie udało się załadować płatności online. Spróbuj ponownie lub wybierz gotówkę.</p>';
+    }
   } finally {
     if (payBtn) payBtn.disabled = false;
   }
 }
 
+async function openCheckoutModal() {
+  const modal = document.getElementById('checkout-modal');
+  const backdrop = document.getElementById('checkout-backdrop');
+
+  if (modal) modal.style.display = 'block';
+  if (backdrop) backdrop.style.display = 'block';
+  document.body.classList.add('modal-open');
+
+  await handlePaymentMethodChange();
+}
+
 async function updatePaymentIntentAmount() {
   if (!currentPaymentIntentId) return;
 
-  const checkoutTotal = document.getElementById('checkout-total');
-  const payBtnText = document.getElementById('pay-btn-text');
-  
-  Cart.render(); 
-  const total = Cart.getTotal();
-  if (checkoutTotal) checkoutTotal.textContent = total + ' PLN';
-  if (payBtnText) payBtnText.textContent = `Zapłać ${total} PLN`;
+  Cart.render();
+  updateOrderTotalsUI();
 
-  const deliveryMethod = document.querySelector('input[name="deliveryMethod"]:checked').value;
+  const deliveryMethod = getSelectedDeliveryMethod();
   const orderItems = Cart.items.map(i => ({ id: i.id, name: i.name, price: i.price, quantity: i.quantity }));
 
   try {
@@ -141,7 +191,7 @@ async function updatePaymentIntentAmount() {
         deliveryMethod
       })
     });
-  } catch(e) {
+  } catch (e) {
     console.error('Failed to update intent amount');
   }
 }
@@ -154,6 +204,19 @@ function closeCheckoutModal() {
   document.body.classList.remove('modal-open');
 }
 
+async function confirmOrderOnServer(payload) {
+  const response = await fetch('/api/confirm-order', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
+  });
+  const data = await response.json();
+  if (!response.ok || !data.success) {
+    throw new Error(data.error || 'Nie udało się potwierdzić zamówienia.');
+  }
+  return data;
+}
+
 async function handlePayment(e) {
   e.preventDefault();
 
@@ -162,11 +225,11 @@ async function handlePayment(e) {
   const payBtnSpinner = document.getElementById('pay-btn-spinner');
   const errorEl = document.getElementById('card-errors');
 
-  // Walidacja
   const name = document.getElementById('checkout-name').value.trim();
   const phone = document.getElementById('checkout-phone').value.trim();
   const email = document.getElementById('checkout-email').value.trim();
-  const deliveryMethod = document.querySelector('input[name="deliveryMethod"]:checked').value;
+  const deliveryMethod = getSelectedDeliveryMethod();
+  const paymentMethod = getSelectedPaymentMethod();
   const address = document.getElementById('checkout-address').value.trim();
   const notes = document.getElementById('checkout-notes').value.trim();
   const termsAccepted = document.getElementById('checkout-terms').checked;
@@ -194,65 +257,75 @@ async function handlePayment(e) {
   const total = Cart.getTotal();
 
   try {
-    if (stripe && elements) {
-      // Zapisujemy stan na wypadek przekierowania w localStorage (lepsze wsparcie mobile)
-      localStorage.setItem('pendingOrderCustomer', JSON.stringify(customerData));
-      localStorage.setItem('pendingOrderItems', JSON.stringify(orderItems));
-      localStorage.setItem('pendingOrderId', currentOrderId);
-      localStorage.setItem('pendingOrderTotal', total);
-
-      const { error, paymentIntent } = await stripe.confirmPayment({
-        elements,
-        confirmParams: {
-          return_url: window.location.href.split('?')[0],
-          payment_method_data: {
-            billing_details: { name, email, phone }
-          }
-        },
-        redirect: 'if_required'
+    if (paymentMethod === 'cash') {
+      const data = await confirmOrderOnServer({
+        paymentMethod: 'cash',
+        items: orderItems,
+        customer: customerData,
+        total
       });
+      showSuccess(data.orderId);
+      return;
+    }
 
-      if (error) {
-        if (error.type === 'card_error' || error.type === 'validation_error') {
-          throw new Error(error.message);
-        } else {
-          throw new Error('Wystąpił nieoczekiwany błąd. Spróbuj ponownie.');
+    if (!stripe) {
+      const demoId = currentOrderId || 'DEMO-' + Date.now().toString(36).toUpperCase();
+      await confirmOrderOnServer({
+        orderId: demoId,
+        paymentIntentId: 'demo_' + Date.now(),
+        paymentMethod: 'online',
+        items: orderItems,
+        customer: customerData,
+        total
+      });
+      showSuccess(demoId);
+      return;
+    }
+
+    if (!elements) {
+      throw new Error('Bramka płatności online nie jest gotowa. Odśwież stronę lub wybierz gotówkę.');
+    }
+
+    // Zapisujemy stan na wypadek przekierowania (Przelewy24 / 3DS / BLIK)
+    localStorage.setItem('pendingOrderCustomer', JSON.stringify(customerData));
+    localStorage.setItem('pendingOrderItems', JSON.stringify(orderItems));
+    localStorage.setItem('pendingOrderId', currentOrderId);
+    localStorage.setItem('pendingOrderTotal', total);
+
+    const { error, paymentIntent } = await stripe.confirmPayment({
+      elements,
+      confirmParams: {
+        return_url: window.location.href.split('?')[0],
+        payment_method_data: {
+          billing_details: { name, email, phone }
         }
-      } else if (paymentIntent && (paymentIntent.status === 'succeeded' || paymentIntent.status === 'processing')) {
-        // Płatność udana bez przeładowania strony! Natychmiastowy sukces.
-        await fetch('/api/confirm-order', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            orderId: currentOrderId,
-            paymentIntentId: paymentIntent.id,
-            items: orderItems,
-            customer: customerData,
-            total: total
-          })
-        }).catch(() => {});
-        showSuccess(currentOrderId);
+      },
+      redirect: 'if_required'
+    });
+
+    if (error) {
+      if (error.type === 'card_error' || error.type === 'validation_error') {
+        throw new Error(error.message);
       }
-    } else {
-      // Tryb DEMO
-      await fetch('/api/confirm-order', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          orderId: currentOrderId || 'DEMO-' + Date.now().toString(36).toUpperCase(),
-          paymentIntentId: 'demo_' + Date.now(),
-          items: orderItems,
-          customer: customerData,
-          total
-        })
+      throw new Error('Wystąpił nieoczekiwany błąd. Spróbuj ponownie.');
+    }
+
+    if (paymentIntent && (paymentIntent.status === 'succeeded' || paymentIntent.status === 'processing')) {
+      await confirmOrderOnServer({
+        orderId: currentOrderId,
+        paymentIntentId: paymentIntent.id,
+        paymentMethod: 'online',
+        items: orderItems,
+        customer: customerData,
+        total
       }).catch(() => {});
-      showSuccess(currentOrderId || 'DEMO');
+      showSuccess(currentOrderId);
     }
   } catch (err) {
-    if (errorEl) errorEl.textContent = err.message || 'Wystąpił błąd podczas płatności.';
+    if (errorEl) errorEl.textContent = err.message || 'Wystąpił błąd podczas składania zamówienia.';
   } finally {
     if (payBtn) payBtn.disabled = false;
-    if (payBtnText) payBtnText.textContent = `Zapłać ${total} PLN`;
+    updateOrderTotalsUI();
     if (payBtnSpinner) payBtnSpinner.style.display = 'none';
   }
 }
@@ -270,16 +343,13 @@ async function checkPaymentStatus() {
 
     if (customerDataStr && orderItemsStr) {
       try {
-        await fetch('/api/confirm-order', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            orderId: orderId,
-            paymentIntentId: paymentIntentId,
-            items: JSON.parse(orderItemsStr),
-            customer: JSON.parse(customerDataStr),
-            total: total
-          })
+        await confirmOrderOnServer({
+          orderId,
+          paymentIntentId,
+          paymentMethod: 'online',
+          items: JSON.parse(orderItemsStr),
+          customer: JSON.parse(customerDataStr),
+          total
         });
 
         window.history.replaceState({}, document.title, window.location.pathname);
@@ -299,6 +369,17 @@ async function checkPaymentStatus() {
 function showSuccess(orderId) {
   closeCheckoutModal();
   Cart.clear();
+
+  try {
+    if (paymentElement && typeof paymentElement.destroy === 'function') {
+      paymentElement.destroy();
+    }
+  } catch (e) {}
+  paymentElement = null;
+  elements = null;
+  currentClientSecret = null;
+  currentPaymentIntentId = null;
+  currentOrderId = null;
 
   const successModal = document.getElementById('success-modal');
   const orderIdEl = document.getElementById('success-order-id');

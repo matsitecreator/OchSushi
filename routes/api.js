@@ -31,6 +31,47 @@ router.use((req, res, next) => {
   next();
 });
 
+const ALLOWED_STRIPE_METHODS = ['card', 'p24', 'blik'];
+
+function calculateOrderTotals(items, deliveryMethod = 'delivery') {
+  const subtotal = items.reduce((sum, item) => {
+    return sum + (parseFloat(item.price) * parseInt(item.quantity, 10));
+  }, 0);
+  const deliveryFee = (deliveryMethod === 'pickup' || subtotal >= FREE_DELIVERY_THRESHOLD) ? 0 : DELIVERY_FEE;
+  return { subtotal, deliveryFee, total: subtotal + deliveryFee };
+}
+
+/**
+ * Tworzy PaymentIntent z jawną listą metod (bez Klarny).
+ * Jeśli któraś metoda (np. p24 lub blik) nie jest jeszcze aktywowana w panelu Stripe,
+ * pomija ją i ponawia próbę z pozostałymi aktywnymi metodami.
+ */
+async function createStripePaymentIntent(total, metadata) {
+  let methods = [...ALLOWED_STRIPE_METHODS];
+
+  while (methods.length > 0) {
+    try {
+      return await stripe.paymentIntents.create({
+        amount: Math.round(total * 100), // Convert to grosze
+        currency: 'pln',
+        payment_method_types: methods,
+        metadata
+      });
+    } catch (err) {
+      const msg = (err && err.message) ? err.message.toLowerCase() : '';
+      const inactiveMethod = methods.find(m => m !== 'card' && msg.includes(m));
+      if (err && err.type === 'StripeInvalidRequestError' && inactiveMethod) {
+        console.warn(`⚠️ Metoda "${inactiveMethod}" nie jest aktywna w panelu Stripe – pomijam tymczasowo.`);
+        methods = methods.filter(m => m !== inactiveMethod);
+        continue;
+      }
+      throw err;
+    }
+  }
+
+  throw new Error('Brak aktywnych metod płatności w Stripe.');
+}
+
 /* ========== CREATE PAYMENT INTENT ========== */
 router.post('/create-payment-intent', async (req, res) => {
   try {
@@ -40,24 +81,13 @@ router.post('/create-payment-intent', async (req, res) => {
       return res.status(400).json({ error: 'Koszyk jest pusty.' });
     }
 
-    // Calculate total server-side for security
-    const subtotal = items.reduce((sum, item) => {
-      return sum + (parseFloat(item.price) * parseInt(item.quantity));
-    }, 0);
-
-    const deliveryFee = (deliveryMethod === 'pickup' || subtotal >= FREE_DELIVERY_THRESHOLD) ? 0 : DELIVERY_FEE;
-    const total = subtotal + deliveryFee;
+    const { total } = calculateOrderTotals(items, deliveryMethod);
     const orderId = uuidv4().split('-')[0].toUpperCase();
 
     if (stripe) {
-      // Create Stripe PaymentIntent
-      const paymentIntent = await stripe.paymentIntents.create({
-        amount: Math.round(total * 100), // Convert to grosze
-        currency: 'pln',
-        metadata: {
-          orderId,
-          orderSummary: items.map(i => `${i.name} x${i.quantity}`).join(', ')
-        }
+      const paymentIntent = await createStripePaymentIntent(total, {
+        orderId,
+        orderSummary: items.map(i => `${i.name} x${i.quantity}`).join(', ')
       });
 
       return res.json({
@@ -86,12 +116,7 @@ router.post('/update-payment-intent', async (req, res) => {
       return res.json({ success: true });
     }
 
-    const subtotal = items.reduce((sum, item) => {
-      return sum + (parseFloat(item.price) * parseInt(item.quantity));
-    }, 0);
-
-    const deliveryFee = (deliveryMethod === 'pickup' || subtotal >= FREE_DELIVERY_THRESHOLD) ? 0 : DELIVERY_FEE;
-    const total = subtotal + deliveryFee;
+    const { total } = calculateOrderTotals(items, deliveryMethod);
 
     await stripe.paymentIntents.update(paymentIntentId, {
       amount: Math.round(total * 100),
@@ -107,26 +132,49 @@ router.post('/update-payment-intent', async (req, res) => {
 /* ========== CONFIRM ORDER ========== */
 router.post('/confirm-order', async (req, res) => {
   try {
-    const { orderId, paymentIntentId, items, customer, total } = req.body;
+    const { orderId, paymentIntentId, paymentMethod = 'online', items, customer, total } = req.body;
 
-    // Verify payment with Stripe (if configured)
-    if (stripe && paymentIntentId && !paymentIntentId.startsWith('demo_')) {
-      const paymentIntent = await stripe.paymentIntents.retrieve(paymentIntentId);
-      if (paymentIntent.status !== 'succeeded' && paymentIntent.status !== 'processing') {
-        return res.status(400).json({ error: 'Płatność nie została zrealizowana.' });
+    if (!items || !Array.isArray(items) || items.length === 0) {
+      return res.status(400).json({ error: 'Koszyk jest pusty.' });
+    }
+    if (!customer || !customer.name || !customer.phone || !customer.email) {
+      return res.status(400).json({ error: 'Brak wymaganych danych klienta.' });
+    }
+
+    const isCash = paymentMethod === 'cash';
+    const finalOrderId = orderId || uuidv4().split('-')[0].toUpperCase();
+    const { total: calculatedTotal } = calculateOrderTotals(items, customer.deliveryMethod || 'delivery');
+    const finalTotal = Number.isFinite(calculatedTotal) && calculatedTotal > 0 ? calculatedTotal : total;
+
+    // Verify online payment with Stripe (skip for cash orders)
+    if (!isCash && stripe) {
+      if (!paymentIntentId) {
+        return res.status(400).json({ error: 'Brak identyfikatora płatności.' });
+      }
+      if (!paymentIntentId.startsWith('demo_')) {
+        const paymentIntent = await stripe.paymentIntents.retrieve(paymentIntentId);
+        if (paymentIntent.status !== 'succeeded' && paymentIntent.status !== 'processing') {
+          return res.status(400).json({ error: 'Płatność nie została zrealizowana.' });
+        }
       }
     }
 
-    // Send email notification to restaurant IN BACKGROUND so it doesn't block the UI if SMTP times out
-    sendOrderEmail({ orderId, items, customer, total }).catch(err => {
+    // Send email notification to restaurant IN BACKGROUND so it doesn't block the UI
+    sendOrderEmail({
+      orderId: finalOrderId,
+      items,
+      customer,
+      total: finalTotal,
+      paymentMethod: isCash ? 'cash' : 'online'
+    }).catch(err => {
       console.error('Email error (non-critical):', err.message);
     });
 
-    console.log(`✅ Zamówienie #${orderId} potwierdzone – ${total} PLN`);
+    console.log(`✅ Zamówienie #${finalOrderId} potwierdzone (${isCash ? 'GOTÓWKA' : 'STRIPE'}) – ${finalTotal} PLN`);
 
     return res.json({
       success: true,
-      orderId,
+      orderId: finalOrderId,
       message: 'Zamówienie zostało przyjęte!'
     });
 
@@ -137,11 +185,17 @@ router.post('/confirm-order', async (req, res) => {
 });
 
 /* ========== EMAIL NOTIFICATION ========== */
-async function sendOrderEmail({ orderId, items, customer, total }) {
+async function sendOrderEmail({ orderId, items, customer, total, paymentMethod = 'online' }) {
   if (!process.env.GOOGLE_SCRIPT_URL) {
     console.log('📧 Brak GOOGLE_SCRIPT_URL – pomijam wysyłkę. (Dodaj URL ze skryptu Google w zmiennych środowiskowych)');
     return;
   }
+
+  const isCash = paymentMethod === 'cash';
+  const paymentLabel = isCash ? 'Gotówka przy odbiorze / dostawie' : 'Płatność online (Stripe)';
+  const paymentBadgeHtml = isCash
+    ? '<p style="margin:4px 0;text-align:right;color:#E67E22;font-weight:bold;">💵 Płatność gotówką przy odbiorze</p>'
+    : '<p style="margin:4px 0;text-align:right;color:#4CAF50;font-weight:bold;">✓ Płatność zaksięgowana (Stripe)</p>';
 
   const itemsHtml = items.map(i => `
     <tr>
@@ -164,6 +218,7 @@ async function sendOrderEmail({ orderId, items, customer, total }) {
         <p style="margin:4px 0;"><strong>Telefon:</strong> ${customer.phone}</p>
         <p style="margin:4px 0;"><strong>Email:</strong> ${customer.email}</p>
         <p style="margin:4px 0;"><strong>Dostawa:</strong> ${customer.deliveryMethod === 'delivery' ? 'Dostawa pod adres: ' + customer.address : 'Odbiór osobisty'}</p>
+        <p style="margin:4px 0;"><strong>Metoda płatności:</strong> ${paymentLabel}</p>
         ${customer.notes ? `<p style="margin:4px 0;"><strong>Uwagi:</strong> ${customer.notes}</p>` : ''}
         <h3 style="color:#C4878E;margin-bottom:8px;margin-top:20px;">Zamówienie</h3>
         <table style="width:100%;border-collapse:collapse;">
@@ -178,7 +233,7 @@ async function sendOrderEmail({ orderId, items, customer, total }) {
         </table>
         <div style="margin-top:16px;padding:16px;background:#f5f5f5;border-radius:8px;">
           <p style="margin:4px 0;font-size:18px;font-weight:bold;text-align:right;color:#2D2D2D;">RAZEM: ${total} PLN</p>
-          <p style="margin:4px 0;text-align:right;color:#4CAF50;font-weight:bold;">✓ Płatność zaksięgowana</p>
+          ${paymentBadgeHtml}
         </div>
       </div>
       <div style="background:#f5f5f5;padding:16px;text-align:center;font-size:12px;color:#999;">OCH! SUSHI – System zamówień online</div>

@@ -692,7 +692,7 @@ body.cart-open .cart-sidebar { right: 0; }
 }
 .form-checkbox input { width: auto; margin-top: 2px; min-width: 22px; min-height: 22px; }
 .form-checkbox a { color: var(--primary-dark); text-decoration: underline; }
-.form-error { color: var(--danger); font-size: 0.85rem; margin-top: 6px; }
+.form-error { color: var(--danger); font-size: 0.85rem; margin-top: 6px; margin-bottom: 12px; }
 .stripe-card-element {
   padding: 14px 16px; border: 2px solid var(--light-grey); border-radius: var(--radius-sm);
   transition: border-color var(--transition);

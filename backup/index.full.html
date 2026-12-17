@@ -261,7 +261,7 @@
       <div class="cart-sidebar__row"><span>Dostawa:</span><span id="cart-delivery">10 PLN</span></div>
       <div class="cart-sidebar__row cart-sidebar__row--total"><span>Razem:</span><span id="cart-total">0 PLN</span></div>
       <p class="cart-sidebar__delivery-note">Darmowa dostawa od 100 PLN!</p>
-      <button class="btn btn--primary btn--full" id="checkout-btn">Zamów i zapłać</button>
+      <button class="btn btn--primary btn--full" id="checkout-btn">Przejdź do zamówienia</button>
     </div>
   </aside>
 
@@ -304,9 +304,15 @@
       </div>
       <div class="form-group">
         <label>Metoda płatności</label>
-        <div id="card-element" class="stripe-card-element"></div>
-        <div id="card-errors" class="form-error" role="alert"></div>
+        <div class="form-radio-group">
+          <label class="form-radio"><input type="radio" name="paymentMethod" value="online" checked> Płatność online (Karta, Przelew, BLIK)</label>
+          <label class="form-radio"><input type="radio" name="paymentMethod" value="cash"> Gotówka przy odbiorze</label>
+        </div>
       </div>
+      <div class="form-group" id="stripe-payment-group">
+        <div id="card-element" class="stripe-card-element"></div>
+      </div>
+      <div id="card-errors" class="form-error" role="alert"></div>
       <div class="checkout-summary">
         <div class="checkout-summary__row"><span>Suma:</span><span id="checkout-total">0 PLN</span></div>
       </div>
