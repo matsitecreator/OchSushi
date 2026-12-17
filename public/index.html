@@ -104,7 +104,7 @@
             <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
           </div>
           <h3 class="info-card__title">Godziny otwarcia</h3>
-          <p class="info-card__text">Pon – Pt: 12:00 – 21:00<br>Sob – Ndz: 12:00 – 21:00</p>
+          <p class="info-card__text">Pon – Pt: 12:00 – 21:00<br>Sob – Ndz: 12:00 – 21:00<br><strong>Zamówienia do 20:00</strong></p>
         </div>
       </div>
     </div>
@@ -117,6 +117,7 @@
         <span class="section-header__sup">Głodny? Zobacz</span>
         <h2 class="section-header__title">Nasza oferta</h2>
       </header>
+      <div class="menu-hours-banner animate-on-scroll" id="menu-hours-banner">Zamówienia online przyjmowane są codziennie w godz. <strong>12:00 – 20:00</strong></div>
       <div class="menu-filters animate-on-scroll" id="menu-filters"></div>
       <p class="menu-allergen-note animate-on-scroll"><span aria-hidden="true">*</span> Składniki mogą zawierać alergeny.</p>
       <div class="menu-grid" id="menu-grid"></div>
@@ -175,7 +176,7 @@
           <div class="contact-info__item"><strong>Adres:</strong> ul. Częstochowska 1a, 02-344 Warszawa</div>
           <div class="contact-info__item"><strong>Telefon:</strong> <a href="tel:+48453338734">+48 453 338 734</a></div>
           <div class="contact-info__item"><strong>Email:</strong> <a href="mailto:ochsushi@wp.pl">ochsushi@wp.pl</a></div>
-          <div class="contact-info__item"><strong>Godziny otwarcia:</strong> Pon – Pt: 12:00 – 21:00, Sob – Ndz: 12:00 – 21:00</div>
+          <div class="contact-info__item"><strong>Godziny otwarcia:</strong> Pon – Pt: 12:00 – 21:00, Sob – Ndz: 12:00 – 21:00 (zamówienia do 20:00)</div>
           <div class="contact-socials">
             <a href="#" class="contact-social" aria-label="Facebook"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg></a>
             <a href="#" class="contact-social" aria-label="Instagram"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg></a>
@@ -214,7 +215,7 @@
           <p class="footer__text">ul. Częstochowska 1a, 02-344 Warszawa</p>
           <p class="footer__text"><a href="tel:+48453338734">+48 453 338 734</a></p>
           <p class="footer__text"><a href="mailto:ochsushi@wp.pl">ochsushi@wp.pl</a></p>
-          <p class="footer__text" style="margin-top: 8px;">Godziny:<br>Pon – Pt: 12:00 – 21:00<br>Sob – Ndz: 12:00 – 21:00</p>
+          <p class="footer__text" style="margin-top: 8px;">Godziny:<br>Pon – Pt: 12:00 – 21:00<br>Sob – Ndz: 12:00 – 21:00<br>Zamówienia do 20:00</p>
         </div>
       </div>
       <div class="footer-bottom">
@@ -261,6 +262,7 @@
       <div class="cart-sidebar__row"><span>Dostawa:</span><span id="cart-delivery">10 PLN</span></div>
       <div class="cart-sidebar__row cart-sidebar__row--total"><span>Razem:</span><span id="cart-total">0 PLN</span></div>
       <p class="cart-sidebar__delivery-note">Darmowa dostawa od 100 PLN!</p>
+      <p class="cart-sidebar__hours-note" id="cart-hours-note">Zamówienia przyjmowane są do godz. 20:00 (12:00 – 20:00).</p>
       <button class="btn btn--primary btn--full" id="checkout-btn">Przejdź do zamówienia</button>
     </div>
   </aside>
@@ -273,6 +275,7 @@
       <button class="checkout-modal__close" id="checkout-close" aria-label="Zamknij">&times;</button>
     </div>
     <form id="checkout-form" class="checkout-form">
+      <div class="checkout-closed-notice" id="checkout-closed-notice" style="display:none;"></div>
       <div class="form-group">
         <label for="checkout-name">Imię i nazwisko *</label>
         <input type="text" id="checkout-name" name="name" required placeholder="Jan Kowalski">

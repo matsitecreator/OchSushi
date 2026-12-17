@@ -237,6 +237,15 @@ ul { list-style: none; }
    MENU
    ============================================ */
 .menu-section { padding: 100px 0; background: var(--white); }
+.menu-hours-banner {
+  margin: -32px auto 28px; padding: 12px 22px; max-width: fit-content;
+  text-align: center; font-size: 0.92rem; color: var(--dark);
+  background: var(--light-grey); border: 1px solid rgba(196, 135, 142, 0.35);
+  border-radius: var(--radius-full);
+}
+.menu-hours-banner--closed {
+  background: #fdf2f2; border-color: rgba(231, 76, 60, 0.4); color: #9b2c2c;
+}
 .menu-filters {
   display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-bottom: 48px;
 }
@@ -564,7 +573,18 @@ body.cart-open .cart-sidebar { right: 0; }
   border-top: 2px solid var(--dark); padding-top: 12px; margin-top: 8px;
 }
 .cart-sidebar__delivery-note {
-  text-align: center; font-size: 0.8rem; color: var(--primary); margin: 10px 0;
+  text-align: center; font-size: 0.8rem; color: var(--primary); margin: 10px 0 4px;
+}
+.cart-sidebar__hours-note {
+  text-align: center; font-size: 0.8rem; color: var(--medium-grey); margin: 0 0 12px;
+}
+.cart-sidebar__hours-note--closed {
+  color: var(--danger); font-weight: 600;
+}
+.checkout-closed-notice {
+  background: #fdf2f2; border: 1px solid rgba(231, 76, 60, 0.35);
+  color: #9b2c2c; border-radius: var(--radius-sm);
+  padding: 12px 14px; font-size: 0.88rem; margin-bottom: 18px;
 }
 
 /* ============================================

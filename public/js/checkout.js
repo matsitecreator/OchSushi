@@ -7,10 +7,99 @@ let stripe, elements, paymentElement;
 let currentClientSecret = null;
 let currentPaymentIntentId = null;
 let currentOrderId = null;
+let serverOrderingStatus = null;
+
+function getOrderingStatus() {
+  if (serverOrderingStatus && typeof serverOrderingStatus.isOpen === 'boolean') {
+    return serverOrderingStatus;
+  }
+
+  let hour;
+  let minute;
+  try {
+    const parts = new Intl.DateTimeFormat('en-GB', {
+      timeZone: 'Europe/Warsaw',
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23'
+    }).formatToParts(new Date());
+    hour = parseInt(parts.find(p => p.type === 'hour').value, 10);
+    minute = parseInt(parts.find(p => p.type === 'minute').value, 10);
+  } catch (e) {
+    const now = new Date();
+    hour = now.getHours();
+    minute = now.getMinutes();
+  }
+
+  const totalMinutes = hour * 60 + minute;
+  const isOpen = totalMinutes >= 12 * 60 && totalMinutes < 20 * 60;
+  return {
+    isOpen,
+    message: isOpen
+      ? 'Zamówienia online przyjmowane są codziennie w godz. 12:00 – 20:00.'
+      : 'Zamówienia online przyjmowane są codziennie w godzinach 12:00 – 20:00. Obecnie przyjmowanie zamówień jest wstrzymane — zapraszamy od 12:00.'
+  };
+}
+
+async function syncOrderingStatus() {
+  try {
+    const res = await fetch('/api/health');
+    if (res.ok) {
+      const data = await res.json();
+      if (data && data.ordering) {
+        serverOrderingStatus = data.ordering;
+      }
+    }
+  } catch (e) {
+    serverOrderingStatus = null;
+  }
+  applyOrderingHoursUI();
+}
+
+function applyOrderingHoursUI() {
+  const status = getOrderingStatus();
+  const menuBanner = document.getElementById('menu-hours-banner');
+  const cartHoursNote = document.getElementById('cart-hours-note');
+  const checkoutBtn = document.getElementById('checkout-btn');
+  const closedNotice = document.getElementById('checkout-closed-notice');
+  const payBtn = document.getElementById('pay-btn');
+
+  if (menuBanner) {
+    menuBanner.classList.toggle('menu-hours-banner--closed', !status.isOpen);
+    menuBanner.innerHTML = status.isOpen
+      ? 'Zamówienia online przyjmowane są codziennie w godz. <strong>12:00 – 20:00</strong>'
+      : '<strong>Zamówienia online przyjmowane są w godz. 12:00 – 20:00.</strong> Obecnie przyjmowanie zamówień jest zamknięte — zapraszamy od 12:00.';
+  }
+
+  if (cartHoursNote) {
+    cartHoursNote.classList.toggle('cart-sidebar__hours-note--closed', !status.isOpen);
+    cartHoursNote.textContent = status.isOpen
+      ? 'Zamówienia przyjmowane są do godz. 20:00 (12:00 – 20:00).'
+      : 'Zamówienia są przyjmowane w godz. 12:00 – 20:00. Zapraszamy od 12:00.';
+  }
+
+  if (checkoutBtn) {
+    checkoutBtn.disabled = !status.isOpen;
+    checkoutBtn.textContent = status.isOpen ? 'Przejdź do zamówienia' : 'Zamówienia od 12:00 do 20:00';
+  }
+
+  if (closedNotice) {
+    closedNotice.style.display = status.isOpen ? 'none' : 'block';
+    closedNotice.textContent = status.isOpen ? '' : status.message;
+  }
+
+  if (payBtn && !status.isOpen) {
+    payBtn.disabled = true;
+  }
+  updateOrderTotalsUI();
+}
 
 document.addEventListener('DOMContentLoaded', () => {
   initCheckout();
   checkPaymentStatus();
+  applyOrderingHoursUI();
+  syncOrderingStatus();
+  setInterval(syncOrderingStatus, 60000);
 });
 
 function getSelectedPaymentMethod() {
@@ -28,10 +117,15 @@ function updateOrderTotalsUI() {
   const checkoutTotal = document.getElementById('checkout-total');
   const payBtnText = document.getElementById('pay-btn-text');
   const isCash = getSelectedPaymentMethod() === 'cash';
+  const status = getOrderingStatus();
 
   if (checkoutTotal) checkoutTotal.textContent = total + ' PLN';
   if (payBtnText) {
-    payBtnText.textContent = isCash ? `Zamów ${total} PLN` : `Zapłać ${total} PLN`;
+    if (!status.isOpen) {
+      payBtnText.textContent = 'Zamówienia od 12:00 do 20:00';
+    } else {
+      payBtnText.textContent = isCash ? `Zamów ${total} PLN` : `Zapłać ${total} PLN`;
+    }
   }
   return total;
 }
@@ -44,8 +138,10 @@ function initCheckout() {
   const successClose = document.getElementById('success-close');
 
   if (checkoutBtn) {
-    checkoutBtn.addEventListener('click', () => {
+    checkoutBtn.addEventListener('click', async () => {
       if (Cart.items.length === 0) return;
+      await syncOrderingStatus();
+      if (!getOrderingStatus().isOpen) return;
       Cart.closeSidebar();
       openCheckoutModal();
     });
@@ -98,6 +194,11 @@ async function handlePaymentMethodChange() {
 async function ensureStripeElement() {
   const cardContainer = document.getElementById('card-element');
   const payBtn = document.getElementById('pay-btn');
+
+  if (!getOrderingStatus().isOpen) {
+    if (payBtn) payBtn.disabled = true;
+    return;
+  }
 
   if (!stripe) {
     if (cardContainer) {
@@ -169,6 +270,7 @@ async function openCheckoutModal() {
   if (backdrop) backdrop.style.display = 'block';
   document.body.classList.add('modal-open');
 
+  applyOrderingHoursUI();
   await handlePaymentMethodChange();
 }
 
@@ -233,6 +335,13 @@ async function handlePayment(e) {
   const address = document.getElementById('checkout-address').value.trim();
   const notes = document.getElementById('checkout-notes').value.trim();
   const termsAccepted = document.getElementById('checkout-terms').checked;
+
+  await syncOrderingStatus();
+  const orderingStatus = getOrderingStatus();
+  if (!orderingStatus.isOpen) {
+    if (errorEl) errorEl.textContent = orderingStatus.message;
+    return;
+  }
 
   if (!name || !phone || !email) {
     if (errorEl) errorEl.textContent = 'Wypełnij wszystkie wymagane pola.';

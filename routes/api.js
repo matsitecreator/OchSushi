@@ -15,10 +15,43 @@ const stripe = process.env.STRIPE_SECRET_KEY
 const DELIVERY_FEE = parseInt(process.env.DELIVERY_FEE) || 10;
 const FREE_DELIVERY_THRESHOLD = parseInt(process.env.FREE_DELIVERY_THRESHOLD) || 100;
 const SITE_IN_PREPARATION = process.env.MAINTENANCE_MODE === 'true';
+const ORDER_OPEN_HOUR = 12;
+const ORDER_CLOSE_HOUR = 20;
+const RESTAURANT_TIMEZONE = 'Europe/Warsaw';
+
+function getOrderingStatus(now = new Date()) {
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: RESTAURANT_TIMEZONE,
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23'
+  }).formatToParts(now);
+
+  const hour = parseInt(parts.find(p => p.type === 'hour').value, 10);
+  const minute = parseInt(parts.find(p => p.type === 'minute').value, 10);
+  const totalMinutes = hour * 60 + minute;
+  const isOpen = totalMinutes >= ORDER_OPEN_HOUR * 60 && totalMinutes < ORDER_CLOSE_HOUR * 60;
+
+  return {
+    isOpen,
+    openHour: ORDER_OPEN_HOUR,
+    closeHour: ORDER_CLOSE_HOUR,
+    currentTime: `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`,
+    message: isOpen
+      ? 'Zamówienia online przyjmowane są codziennie w godzinach 12:00 – 20:00.'
+      : 'Zamówienia online przyjmowane są codziennie w godzinach 12:00 – 20:00. Obecnie przyjmowanie zamówień jest wstrzymane — zapraszamy od 12:00.'
+  };
+}
 
 /* ========== HEALTH CHECK ========== */
 router.get('/health', (req, res) => {
-  res.json({ status: 'ok', maintenance: SITE_IN_PREPARATION, timestamp: new Date(), stripe: !!stripe });
+  res.json({
+    status: 'ok',
+    maintenance: SITE_IN_PREPARATION,
+    ordering: getOrderingStatus(),
+    timestamp: new Date(),
+    stripe: !!stripe
+  });
 });
 
 /* ========== MAINTENANCE GUARD ========== */
@@ -75,6 +108,11 @@ async function createStripePaymentIntent(total, metadata) {
 /* ========== CREATE PAYMENT INTENT ========== */
 router.post('/create-payment-intent', async (req, res) => {
   try {
+    const ordering = getOrderingStatus();
+    if (!ordering.isOpen) {
+      return res.status(403).json({ error: ordering.message, orderingClosed: true });
+    }
+
     const { items, deliveryMethod = 'delivery' } = req.body;
 
     if (!items || !Array.isArray(items) || items.length === 0) {
@@ -110,6 +148,11 @@ router.post('/create-payment-intent', async (req, res) => {
 /* ========== UPDATE PAYMENT INTENT ========== */
 router.post('/update-payment-intent', async (req, res) => {
   try {
+    const ordering = getOrderingStatus();
+    if (!ordering.isOpen) {
+      return res.status(403).json({ error: ordering.message, orderingClosed: true });
+    }
+
     const { paymentIntentId, items, deliveryMethod } = req.body;
 
     if (!stripe || !paymentIntentId || paymentIntentId.startsWith('demo_')) {
@@ -142,12 +185,17 @@ router.post('/confirm-order', async (req, res) => {
     }
 
     const isCash = paymentMethod === 'cash';
+    const ordering = getOrderingStatus();
     const finalOrderId = orderId || uuidv4().split('-')[0].toUpperCase();
     const { total: calculatedTotal } = calculateOrderTotals(items, customer.deliveryMethod || 'delivery');
     const finalTotal = Number.isFinite(calculatedTotal) && calculatedTotal > 0 ? calculatedTotal : total;
 
-    // Verify online payment with Stripe (skip for cash orders)
-    if (!isCash && stripe) {
+    if (isCash) {
+      if (!ordering.isOpen) {
+        return res.status(403).json({ error: ordering.message, orderingClosed: true });
+      }
+    } else if (stripe) {
+      // Verify online payment with Stripe; allow completing an already-succeeded payment even right after 20:00
       if (!paymentIntentId) {
         return res.status(400).json({ error: 'Brak identyfikatora płatności.' });
       }
@@ -156,7 +204,11 @@ router.post('/confirm-order', async (req, res) => {
         if (paymentIntent.status !== 'succeeded' && paymentIntent.status !== 'processing') {
           return res.status(400).json({ error: 'Płatność nie została zrealizowana.' });
         }
+      } else if (!ordering.isOpen) {
+        return res.status(403).json({ error: ordering.message, orderingClosed: true });
       }
+    } else if (!ordering.isOpen) {
+      return res.status(403).json({ error: ordering.message, orderingClosed: true });
     }
 
     // Send email notification to restaurant IN BACKGROUND so it doesn't block the UI
@@ -261,4 +313,5 @@ async function sendOrderEmail({ orderId, items, customer, total, paymentMethod =
   }
 }
 
+router.getOrderingStatus = getOrderingStatus;
 module.exports = router;
