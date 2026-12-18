@@ -15,12 +15,13 @@ const stripe = process.env.STRIPE_SECRET_KEY
 const DELIVERY_FEE = parseInt(process.env.DELIVERY_FEE) || 10;
 const FREE_DELIVERY_THRESHOLD = parseInt(process.env.FREE_DELIVERY_THRESHOLD) || 100;
 const SITE_IN_PREPARATION = process.env.MAINTENANCE_MODE === 'true';
+const ORDERING_PAUSED = process.env.ORDERING_PAUSED !== 'false';
 const ORDER_OPEN_HOUR = 12;
 const ORDER_CLOSE_HOUR = 20;
 const RESTAURANT_TIMEZONE = 'Europe/Warsaw';
 const HOLIDAY_CLOSED_DATES = ['2026-12-24', '2026-12-25', '2026-12-26'];
 
-function getOrderingStatus(now = new Date()) {
+function getOrderingStatus(now = new Date(), { ignorePause = false } = {}) {
   const parts = new Intl.DateTimeFormat('en-GB', {
     timeZone: RESTAURANT_TIMEZONE,
     year: 'numeric',
@@ -39,13 +40,17 @@ function getOrderingStatus(now = new Date()) {
   const minute = parseInt(parts.find(p => p.type === 'minute').value, 10);
   const totalMinutes = hour * 60 + minute;
 
+  const isPaused = !ignorePause && ORDERING_PAUSED;
   const isHolidayClosed = HOLIDAY_CLOSED_DATES.includes(dateStr);
   const isWithinHours = totalMinutes >= ORDER_OPEN_HOUR * 60 && totalMinutes < ORDER_CLOSE_HOUR * 60;
-  const isOpen = !isHolidayClosed && isWithinHours;
+  const isOpen = !isPaused && !isHolidayClosed && isWithinHours;
 
   let message;
   let buttonText = null;
-  if (isHolidayClosed) {
+  if (isPaused) {
+    message = 'Przyjmowanie zamówień przez stronę jest obecnie wyłączone. W celu złożenia zamówienia prosimy o kontakt telefoniczny: +48 453 338 734.';
+    buttonText = 'Zamówienia tymczasowo wyłączone';
+  } else if (isHolidayClosed) {
     message = 'Przerwa świąteczna (24–26 grudnia). Zamówienia online zostaną wznowione 27 grudnia od godz. 12:00.';
     buttonText = 'Zamówienia od 27.12 od 12:00';
   } else if (isOpen) {
@@ -57,6 +62,7 @@ function getOrderingStatus(now = new Date()) {
 
   return {
     isOpen,
+    isPaused,
     isHolidayClosed,
     openHour: ORDER_OPEN_HOUR,
     closeHour: ORDER_CLOSE_HOUR,

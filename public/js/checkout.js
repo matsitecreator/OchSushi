@@ -8,10 +8,21 @@ let currentClientSecret = null;
 let currentPaymentIntentId = null;
 let currentOrderId = null;
 let serverOrderingStatus = null;
+const ORDERING_PAUSED = true;
 
 function getOrderingStatus() {
   if (serverOrderingStatus && typeof serverOrderingStatus.isOpen === 'boolean') {
     return serverOrderingStatus;
+  }
+
+  if (ORDERING_PAUSED) {
+    return {
+      isOpen: false,
+      isPaused: true,
+      isHolidayClosed: false,
+      buttonText: 'Zamówienia tymczasowo wyłączone',
+      message: 'Przyjmowanie zamówień przez stronę jest obecnie wyłączone. W celu złożenia zamówienia prosimy o kontakt telefoniczny: +48 453 338 734.'
+    };
   }
 
   let year = '';
@@ -88,7 +99,9 @@ function applyOrderingHoursUI() {
 
   if (menuBanner) {
     menuBanner.classList.toggle('menu-hours-banner--closed', !status.isOpen);
-    if (status.isHolidayClosed) {
+    if (status.isPaused) {
+      menuBanner.innerHTML = '<strong>Zamówienia online są obecnie wyłączone.</strong> Prosimy o kontakt telefoniczny: <a href="tel:+48453338734">+48 453 338 734</a>.';
+    } else if (status.isHolidayClosed) {
       menuBanner.innerHTML = '<strong>Przerwa świąteczna (24–26.12).</strong> Zamówienia online przyjmujemy ponownie od <strong>27 grudnia od godz. 12:00</strong>.';
     } else if (status.isOpen) {
       menuBanner.innerHTML = 'Zamówienia online przyjmowane są codziennie w godz. <strong>12:00 – 20:00</strong>';
@@ -99,7 +112,7 @@ function applyOrderingHoursUI() {
 
   if (cartHoursNote) {
     cartHoursNote.classList.toggle('cart-sidebar__hours-note--closed', !status.isOpen);
-    if (status.isHolidayClosed) {
+    if (status.isPaused || status.isHolidayClosed) {
       cartHoursNote.textContent = status.message;
     } else {
       cartHoursNote.textContent = status.isOpen
