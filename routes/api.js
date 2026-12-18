@@ -18,28 +18,52 @@ const SITE_IN_PREPARATION = process.env.MAINTENANCE_MODE === 'true';
 const ORDER_OPEN_HOUR = 12;
 const ORDER_CLOSE_HOUR = 20;
 const RESTAURANT_TIMEZONE = 'Europe/Warsaw';
+const HOLIDAY_CLOSED_DATES = ['2026-12-24', '2026-12-25', '2026-12-26'];
 
 function getOrderingStatus(now = new Date()) {
   const parts = new Intl.DateTimeFormat('en-GB', {
     timeZone: RESTAURANT_TIMEZONE,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
     hour: '2-digit',
     minute: '2-digit',
     hourCycle: 'h23'
   }).formatToParts(now);
 
+  const year = parts.find(p => p.type === 'year').value;
+  const month = parts.find(p => p.type === 'month').value;
+  const day = parts.find(p => p.type === 'day').value;
+  const dateStr = `${year}-${month}-${day}`;
   const hour = parseInt(parts.find(p => p.type === 'hour').value, 10);
   const minute = parseInt(parts.find(p => p.type === 'minute').value, 10);
   const totalMinutes = hour * 60 + minute;
-  const isOpen = totalMinutes >= ORDER_OPEN_HOUR * 60 && totalMinutes < ORDER_CLOSE_HOUR * 60;
+
+  const isHolidayClosed = HOLIDAY_CLOSED_DATES.includes(dateStr);
+  const isWithinHours = totalMinutes >= ORDER_OPEN_HOUR * 60 && totalMinutes < ORDER_CLOSE_HOUR * 60;
+  const isOpen = !isHolidayClosed && isWithinHours;
+
+  let message;
+  let buttonText = null;
+  if (isHolidayClosed) {
+    message = 'Przerwa świąteczna (24–26 grudnia). Zamówienia online zostaną wznowione 27 grudnia od godz. 12:00.';
+    buttonText = 'Zamówienia od 27.12 od 12:00';
+  } else if (isOpen) {
+    message = 'Zamówienia online przyjmowane są codziennie w godzinach 12:00 – 20:00.';
+  } else {
+    message = 'Zamówienia online przyjmowane są codziennie w godzinach 12:00 – 20:00. Obecnie przyjmowanie zamówień jest wstrzymane — zapraszamy od 12:00.';
+    buttonText = 'Zamówienia od 12:00 do 20:00';
+  }
 
   return {
     isOpen,
+    isHolidayClosed,
     openHour: ORDER_OPEN_HOUR,
     closeHour: ORDER_CLOSE_HOUR,
+    currentDate: dateStr,
     currentTime: `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`,
-    message: isOpen
-      ? 'Zamówienia online przyjmowane są codziennie w godzinach 12:00 – 20:00.'
-      : 'Zamówienia online przyjmowane są codziennie w godzinach 12:00 – 20:00. Obecnie przyjmowanie zamówień jest wstrzymane — zapraszamy od 12:00.'
+    buttonText,
+    message
   };
 }
 

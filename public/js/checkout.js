@@ -14,31 +14,53 @@ function getOrderingStatus() {
     return serverOrderingStatus;
   }
 
+  let year = '';
+  let month = '';
+  let day = '';
   let hour;
   let minute;
   try {
     const parts = new Intl.DateTimeFormat('en-GB', {
       timeZone: 'Europe/Warsaw',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
       hour: '2-digit',
       minute: '2-digit',
       hourCycle: 'h23'
     }).formatToParts(new Date());
+    year = parts.find(p => p.type === 'year').value;
+    month = parts.find(p => p.type === 'month').value;
+    day = parts.find(p => p.type === 'day').value;
     hour = parseInt(parts.find(p => p.type === 'hour').value, 10);
     minute = parseInt(parts.find(p => p.type === 'minute').value, 10);
   } catch (e) {
     const now = new Date();
+    year = String(now.getFullYear());
+    month = String(now.getMonth() + 1).padStart(2, '0');
+    day = String(now.getDate()).padStart(2, '0');
     hour = now.getHours();
     minute = now.getMinutes();
   }
 
+  const dateStr = `${year}-${month}-${day}`;
+  const isHolidayClosed = ['2026-12-24', '2026-12-25', '2026-12-26'].includes(dateStr);
   const totalMinutes = hour * 60 + minute;
-  const isOpen = totalMinutes >= 12 * 60 && totalMinutes < 20 * 60;
-  return {
-    isOpen,
-    message: isOpen
-      ? 'Zamówienia online przyjmowane są codziennie w godz. 12:00 – 20:00.'
-      : 'Zamówienia online przyjmowane są codziennie w godzinach 12:00 – 20:00. Obecnie przyjmowanie zamówień jest wstrzymane — zapraszamy od 12:00.'
-  };
+  const isOpen = !isHolidayClosed && totalMinutes >= 12 * 60 && totalMinutes < 20 * 60;
+
+  let message;
+  let buttonText = null;
+  if (isHolidayClosed) {
+    message = 'Przerwa świąteczna (24–26 grudnia). Zamówienia online zostaną wznowione 27 grudnia od godz. 12:00.';
+    buttonText = 'Zamówienia od 27.12 od 12:00';
+  } else if (isOpen) {
+    message = 'Zamówienia online przyjmowane są codziennie w godz. 12:00 – 20:00.';
+  } else {
+    message = 'Zamówienia online przyjmowane są codziennie w godzinach 12:00 – 20:00. Obecnie przyjmowanie zamówień jest wstrzymane — zapraszamy od 12:00.';
+    buttonText = 'Zamówienia od 12:00 do 20:00';
+  }
+
+  return { isOpen, isHolidayClosed, buttonText, message };
 }
 
 async function syncOrderingStatus() {
@@ -66,21 +88,31 @@ function applyOrderingHoursUI() {
 
   if (menuBanner) {
     menuBanner.classList.toggle('menu-hours-banner--closed', !status.isOpen);
-    menuBanner.innerHTML = status.isOpen
-      ? 'Zamówienia online przyjmowane są codziennie w godz. <strong>12:00 – 20:00</strong>'
-      : '<strong>Zamówienia online przyjmowane są w godz. 12:00 – 20:00.</strong> Obecnie przyjmowanie zamówień jest zamknięte — zapraszamy od 12:00.';
+    if (status.isHolidayClosed) {
+      menuBanner.innerHTML = '<strong>Przerwa świąteczna (24–26.12).</strong> Zamówienia online przyjmujemy ponownie od <strong>27 grudnia od godz. 12:00</strong>.';
+    } else if (status.isOpen) {
+      menuBanner.innerHTML = 'Zamówienia online przyjmowane są codziennie w godz. <strong>12:00 – 20:00</strong>';
+    } else {
+      menuBanner.innerHTML = '<strong>Zamówienia online przyjmowane są w godz. 12:00 – 20:00.</strong> Obecnie przyjmowanie zamówień jest zamknięte — zapraszamy od 12:00.';
+    }
   }
 
   if (cartHoursNote) {
     cartHoursNote.classList.toggle('cart-sidebar__hours-note--closed', !status.isOpen);
-    cartHoursNote.textContent = status.isOpen
-      ? 'Zamówienia przyjmowane są do godz. 20:00 (12:00 – 20:00).'
-      : 'Zamówienia są przyjmowane w godz. 12:00 – 20:00. Zapraszamy od 12:00.';
+    if (status.isHolidayClosed) {
+      cartHoursNote.textContent = status.message;
+    } else {
+      cartHoursNote.textContent = status.isOpen
+        ? 'Zamówienia przyjmowane są do godz. 20:00 (12:00 – 20:00).'
+        : 'Zamówienia są przyjmowane w godz. 12:00 – 20:00. Zapraszamy od 12:00.';
+    }
   }
 
   if (checkoutBtn) {
     checkoutBtn.disabled = !status.isOpen;
-    checkoutBtn.textContent = status.isOpen ? 'Przejdź do zamówienia' : 'Zamówienia od 12:00 do 20:00';
+    checkoutBtn.textContent = status.isOpen
+      ? 'Przejdź do zamówienia'
+      : (status.buttonText || 'Zamówienia od 12:00 do 20:00');
   }
 
   if (closedNotice) {
@@ -122,7 +154,7 @@ function updateOrderTotalsUI() {
   if (checkoutTotal) checkoutTotal.textContent = total + ' PLN';
   if (payBtnText) {
     if (!status.isOpen) {
-      payBtnText.textContent = 'Zamówienia od 12:00 do 20:00';
+      payBtnText.textContent = status.buttonText || 'Zamówienia od 12:00 do 20:00';
     } else {
       payBtnText.textContent = isCash ? `Zamów ${total} PLN` : `Zapłać ${total} PLN`;
     }
