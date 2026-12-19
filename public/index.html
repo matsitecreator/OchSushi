@@ -253,13 +253,21 @@
     </div>
 
     <div class="cart-sidebar__footer" id="cart-footer" style="display:none;">
+      <div class="cart-delivery-toggle">
+        <label class="cart-delivery-toggle__opt"><input type="radio" name="cartDeliveryMethod" value="delivery" checked> Dostawa (+4 PLN)</label>
+        <label class="cart-delivery-toggle__opt"><input type="radio" name="cartDeliveryMethod" value="pickup"> Odbiór (0 PLN)</label>
+      </div>
       <div class="cart-sidebar__row"><span>Suma częściowa:</span><span id="cart-subtotal">0 PLN</span></div>
       <div class="cart-sidebar__row"><span>Torebka:</span><span id="cart-bag">2 PLN</span></div>
       <div class="cart-sidebar__row"><span>Dostawa:</span><span id="cart-delivery">4 PLN</span></div>
       <div class="cart-sidebar__row cart-sidebar__row--total"><span>Razem:</span><span id="cart-total">0 PLN</span></div>
       <p class="cart-sidebar__delivery-note">Dostawa na terenie Warszawy: 4 PLN &bull; Torebka: 2 PLN</p>
-      <p class="cart-sidebar__hours-note" id="cart-hours-note">Zamówienia przyjmowane są do godz. 20:00 (12:00 – 20:00).</p>
-      <button class="btn btn--primary btn--full" id="checkout-btn">Przejdź do zamówienia</button>
+      <p class="cart-sidebar__hours-note" id="cart-hours-note">Zamówienia przyjmujemy telefonicznie w godz. 12:00 – 20:00.</p>
+      <div class="cart-phone-cta" id="cart-phone-cta">
+        <p class="cart-phone-cta__note"><strong>Zamów przez telefon!</strong> Zadzwoń i podaj wybrane pozycje z koszyka:</p>
+        <a href="tel:+48453338734" class="btn btn--primary btn--full">Zadzwoń i zamów: +48 453 338 734</a>
+      </div>
+      <button class="btn btn--primary btn--full" id="checkout-btn" style="display:none;">Przejdź do zamówienia</button>
     </div>
   </aside>
 

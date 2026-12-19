@@ -111,12 +111,10 @@ function applyOrderingHoursUI() {
   const isPhoneOnly = Boolean(status.isPhoneOnly);
 
   document.body.classList.toggle('phone-only-mode', isPhoneOnly);
-  if (isPhoneOnly && document.body.classList.contains('cart-open') && window.Cart) {
-    window.Cart.closeSidebar();
-  }
 
   const menuBanner = document.getElementById('menu-hours-banner');
   const cartHoursNote = document.getElementById('cart-hours-note');
+  const cartPhoneCta = document.getElementById('cart-phone-cta');
   const checkoutBtn = document.getElementById('checkout-btn');
   const closedNotice = document.getElementById('checkout-closed-notice');
   const payBtn = document.getElementById('pay-btn');
@@ -142,8 +140,12 @@ function applyOrderingHoursUI() {
   }
 
   if (cartHoursNote) {
-    cartHoursNote.classList.toggle('cart-sidebar__hours-note--closed', !status.isOpen);
-    if (status.isPhoneOnly || status.isPaused || status.isHolidayClosed) {
+    cartHoursNote.classList.toggle('cart-sidebar__hours-note--closed', !isPhoneOnly && !status.isOpen);
+    if (isPhoneOnly) {
+      const openH = status.openHour || 12;
+      const closeH = status.closeHour || 20;
+      cartHoursNote.textContent = `Zamówienia przyjmujemy telefonicznie w godz. ${openH}:00 – ${closeH}:00.`;
+    } else if (status.isPaused || status.isHolidayClosed) {
       cartHoursNote.textContent = status.message;
     } else {
       const openH = status.openHour || 12;
@@ -154,7 +156,12 @@ function applyOrderingHoursUI() {
     }
   }
 
+  if (cartPhoneCta) {
+    cartPhoneCta.style.display = isPhoneOnly ? 'block' : 'none';
+  }
+
   if (checkoutBtn) {
+    checkoutBtn.style.display = isPhoneOnly ? 'none' : 'block';
     checkoutBtn.disabled = !status.isOpen;
     checkoutBtn.textContent = status.isOpen
       ? 'Przejdź do zamówienia'
@@ -219,7 +226,8 @@ function initCheckout() {
     checkoutBtn.addEventListener('click', async () => {
       if (Cart.items.length === 0) return;
       await syncOrderingStatus();
-      if (!getOrderingStatus().isOpen) return;
+      const status = getOrderingStatus();
+      if (status.isPhoneOnly || !status.isOpen) return;
       Cart.closeSidebar();
       openCheckoutModal();
     });

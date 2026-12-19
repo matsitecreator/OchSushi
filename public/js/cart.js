@@ -61,6 +61,10 @@ window.Cart = {
 
   getDeliveryFee() {
     if (this.items.length === 0) return 0;
+    const cartChecked = document.querySelector('input[name="cartDeliveryMethod"]:checked');
+    if (cartChecked) {
+      return cartChecked.value === 'pickup' ? 0 : this.deliveryFee;
+    }
     const pickupInput = document.querySelector('input[name="deliveryMethod"][value="pickup"]');
     if (pickupInput && pickupInput.checked) return 0;
     return this.deliveryFee;
@@ -198,6 +202,27 @@ window.Cart = {
     // Mobile FAB
     const mobileFab = document.getElementById('mobile-cart-fab');
     if (mobileFab) mobileFab.addEventListener('click', () => this.openSidebar());
+
+    // Delivery / pickup toggle inside cart sidebar synced with checkout modal
+    const cartRadios = document.querySelectorAll('input[name="cartDeliveryMethod"]');
+    const modalRadios = document.querySelectorAll('input[name="deliveryMethod"]');
+    cartRadios.forEach(radio => {
+      radio.addEventListener('change', () => {
+        const target = document.querySelector(`input[name="deliveryMethod"][value="${radio.value}"]`);
+        if (target && !target.checked) {
+          target.checked = true;
+          target.dispatchEvent(new Event('change'));
+        }
+        this.render();
+      });
+    });
+    modalRadios.forEach(radio => {
+      radio.addEventListener('change', () => {
+        const target = document.querySelector(`input[name="cartDeliveryMethod"][value="${radio.value}"]`);
+        if (target && !target.checked) target.checked = true;
+        this.render();
+      });
+    });
   },
 
   addById(id) {

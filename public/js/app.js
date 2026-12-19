@@ -15,7 +15,6 @@ document.addEventListener('DOMContentLoaded', () => {
   const grid = document.getElementById('menu-grid');
   if (grid) {
     grid.addEventListener('click', function(e) {
-      if (document.body.classList.contains('phone-only-mode')) return;
       const btn = e.target.closest('.menu-card__add-btn');
       if (!btn) return;
 
