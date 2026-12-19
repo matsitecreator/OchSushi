@@ -4,10 +4,10 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Sushi Warszawa – Najlepsze Rolki z Dostawą | OCH! SUSHI</title>
-  <meta name="description" content="Szukasz pysznego sushi w Warszawie? OCH! SUSHI oferuje świeże rolki, maki, nigiri i zestawy z szybką dostawą pod Twoje drzwi. Zamów online szybko i bezpiecznie!">
+  <meta name="description" content="Szukasz pysznego sushi w Warszawie? OCH! SUSHI oferuje świeże rolki, maki, nigiri i zestawy z dostawą lub odbiorem osobistym. Zamów telefonicznie: +48 453 338 734!">
   <meta name="keywords" content="sushi warszawa, dobre sushi warszawa, sushi z dostawą warszawa, och sushi, najlepsze sushi, zamow online sushi, maki, nigiri, japońska restauracja warszawa">
   <meta property="og:title" content="Sushi Warszawa – Najlepsze Rolki z Dostawą | OCH! SUSHI">
-  <meta property="og:description" content="Szukasz pysznego sushi w Warszawie? OCH! SUSHI oferuje świeże rolki, maki, nigiri i zestawy z szybką dostawą pod Twoje drzwi. Zamów online!">
+  <meta property="og:description" content="Szukasz pysznego sushi w Warszawie? OCH! SUSHI oferuje świeże rolki, maki, nigiri i zestawy z dostawą lub odbiorem osobistym. Zamów z menu!">
   <meta property="og:type" content="website">
   
   <!-- SEO: Mikrodane Schema.org (Google je kocha przy pozycjonowaniu restauracji) -->
@@ -40,7 +40,7 @@
   <link rel="icon" type="image/png" sizes="512x512" href="images/logo.png">
   <script src="https://js.stripe.com/v3/"></script>
 </head>
-<body>
+<body class="phone-only-mode">
 
 
   <!-- ========== NAVBAR ========== -->
@@ -59,7 +59,7 @@
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
           <span class="navbar__cart-badge" id="cart-badge">0</span>
         </button>
-        <a href="#menu" class="btn btn--primary navbar__cta">Zamów online</a>
+        <a href="#menu" class="btn btn--primary navbar__cta">Zamów z menu</a>
         <button class="navbar__hamburger" id="hamburger" aria-label="Menu nawigacji">
           <span></span><span></span><span></span>
         </button>
@@ -74,7 +74,7 @@
       <img src="images/logo.png" alt="OCH! SUSHI" class="hero__logo animate-on-scroll">
       <h1 class="hero__title animate-on-scroll">Niezapomniane smaki<br>w Twoim mieście</h1>
       <p class="hero__desc animate-on-scroll">Nasze sushi to świeżość, pasja i najwyższa jakość składników. Zasmakuj Japonii bez wychodzenia z domu.</p>
-      <a href="#menu" class="btn btn--primary btn--lg hero__btn animate-on-scroll">Zamów online</a>
+      <a href="#menu" class="btn btn--primary btn--lg hero__btn animate-on-scroll">Zamów z menu</a>
     </div>
     <div class="hero__scroll-indicator">
       <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 13l5 5 5-5M7 6l5 5 5-5"/></svg>
@@ -117,7 +117,7 @@
         <span class="section-header__sup">Głodny? Zobacz</span>
         <h2 class="section-header__title">Nasza oferta</h2>
       </header>
-      <div class="menu-hours-banner animate-on-scroll" id="menu-hours-banner">Zamówienia online przyjmowane są codziennie w godz. <strong>12:00 – 20:00</strong></div>
+      <div class="menu-hours-banner menu-hours-banner--info animate-on-scroll" id="menu-hours-banner">W okresie świątecznym strona ma charakter informacyjny – zamówienia przyjmujemy wyłącznie telefonicznie: <a href="tel:+48453338734"><strong>+48 453 338 734</strong></a></div>
       <div class="menu-filters animate-on-scroll" id="menu-filters"></div>
       <p class="menu-allergen-note animate-on-scroll"><span aria-hidden="true">*</span> Składniki mogą zawierać alergeny.</p>
       <div class="menu-grid" id="menu-grid"></div>
@@ -239,11 +239,6 @@
       <button class="cart-sidebar__close" id="cart-close" aria-label="Zamknij koszyk">&times;</button>
     </div>
 
-    <div class="cart-progress" id="cart-progress-container" style="display:none;">
-      <p class="cart-progress__text" id="cart-progress-text">Brakuje Ci jeszcze <strong id="cart-progress-amount">0 PLN</strong> do darmowej dostawy!</p>
-      <div class="cart-progress__bar"><div class="cart-progress__fill" id="cart-progress-fill"></div></div>
-    </div>
-
     <div class="cart-sidebar__items" id="cart-items">
       <p class="cart-sidebar__empty">Koszyk jest pusty</p>
     </div>
@@ -259,9 +254,10 @@
 
     <div class="cart-sidebar__footer" id="cart-footer" style="display:none;">
       <div class="cart-sidebar__row"><span>Suma częściowa:</span><span id="cart-subtotal">0 PLN</span></div>
-      <div class="cart-sidebar__row"><span>Dostawa:</span><span id="cart-delivery">10 PLN</span></div>
+      <div class="cart-sidebar__row"><span>Torebka:</span><span id="cart-bag">2 PLN</span></div>
+      <div class="cart-sidebar__row"><span>Dostawa:</span><span id="cart-delivery">4 PLN</span></div>
       <div class="cart-sidebar__row cart-sidebar__row--total"><span>Razem:</span><span id="cart-total">0 PLN</span></div>
-      <p class="cart-sidebar__delivery-note">Darmowa dostawa od 100 PLN!</p>
+      <p class="cart-sidebar__delivery-note">Dostawa na terenie Warszawy: 4 PLN &bull; Torebka: 2 PLN</p>
       <p class="cart-sidebar__hours-note" id="cart-hours-note">Zamówienia przyjmowane są do godz. 20:00 (12:00 – 20:00).</p>
       <button class="btn btn--primary btn--full" id="checkout-btn">Przejdź do zamówienia</button>
     </div>
@@ -317,6 +313,9 @@
       </div>
       <div id="card-errors" class="form-error" role="alert"></div>
       <div class="checkout-summary">
+        <div class="checkout-summary__subrow"><span>Produkty:</span><span id="checkout-subtotal">0 PLN</span></div>
+        <div class="checkout-summary__subrow"><span>Torebka:</span><span id="checkout-bag">2 PLN</span></div>
+        <div class="checkout-summary__subrow"><span>Dostawa:</span><span id="checkout-delivery">4 PLN</span></div>
         <div class="checkout-summary__row"><span>Suma:</span><span id="checkout-total">0 PLN</span></div>
       </div>
       <div class="checkout-legal">

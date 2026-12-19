@@ -4,6 +4,14 @@
  */
 window.Cart = {
   items: [],
+  bagFee: 2,
+  deliveryFee: 4,
+
+  setFees({ bagFee, deliveryFee } = {}) {
+    if (typeof bagFee === 'number' && bagFee >= 0) this.bagFee = bagFee;
+    if (typeof deliveryFee === 'number' && deliveryFee >= 0) this.deliveryFee = deliveryFee;
+    this.render();
+  },
 
   init() {
     const saved = localStorage.getItem('ochsushi_cart');
@@ -47,14 +55,19 @@ window.Cart = {
     return this.items.reduce((sum, i) => sum + i.price * i.quantity, 0);
   },
 
+  getBagFee() {
+    return this.items.length > 0 ? this.bagFee : 0;
+  },
+
   getDeliveryFee() {
+    if (this.items.length === 0) return 0;
     const pickupInput = document.querySelector('input[name="deliveryMethod"][value="pickup"]');
     if (pickupInput && pickupInput.checked) return 0;
-    return this.getSubtotal() >= 100 ? 0 : 10;
+    return this.deliveryFee;
   },
 
   getTotal() {
-    return this.getSubtotal() + this.getDeliveryFee();
+    return this.getSubtotal() + this.getBagFee() + this.getDeliveryFee();
   },
 
   getItemCount() {
@@ -72,8 +85,12 @@ window.Cart = {
     const footerEl = document.getElementById('cart-footer');
     const badge = document.getElementById('cart-badge');
     const subtotalEl = document.getElementById('cart-subtotal');
+    const bagEl = document.getElementById('cart-bag');
     const deliveryEl = document.getElementById('cart-delivery');
     const totalEl = document.getElementById('cart-total');
+    const checkoutSubtotalEl = document.getElementById('checkout-subtotal');
+    const checkoutBagEl = document.getElementById('checkout-bag');
+    const checkoutDeliveryEl = document.getElementById('checkout-delivery');
     const checkoutTotalEl = document.getElementById('checkout-total');
 
     // Badge
@@ -133,30 +150,18 @@ window.Cart = {
 
     // Totals
     const subtotal = this.getSubtotal();
+    const bag = this.getBagFee();
     const delivery = this.getDeliveryFee();
     const total = this.getTotal();
 
     if (subtotalEl) subtotalEl.textContent = subtotal + ' PLN';
-    if (deliveryEl) deliveryEl.textContent = delivery === 0 ? 'GRATIS!' : delivery + ' PLN';
+    if (bagEl) bagEl.textContent = bag + ' PLN';
+    if (deliveryEl) deliveryEl.textContent = delivery === 0 ? '0 PLN (odbiór osobisty)' : delivery + ' PLN';
     if (totalEl) totalEl.textContent = total + ' PLN';
 
-    // Progress bar logic
-    if (progressBar) {
-      progressBar.style.display = 'block';
-      const progressText = document.getElementById('cart-progress-text');
-      const amountLeft = 100 - subtotal;
-      
-      if (amountLeft <= 0) {
-        progressText.innerHTML = '🎉 <strong>Mamy to!</strong> Dostawa jest za darmo!';
-        document.getElementById('cart-progress-fill').style.width = '100%';
-        document.getElementById('cart-progress-fill').style.backgroundColor = '#4CAF50';
-      } else {
-        progressText.innerHTML = `Brakuje Ci jeszcze <strong>${amountLeft} PLN</strong> do darmowej dostawy!`;
-        const percentage = (subtotal / 100) * 100;
-        document.getElementById('cart-progress-fill').style.width = percentage + '%';
-        document.getElementById('cart-progress-fill').style.backgroundColor = 'var(--primary)';
-      }
-    }
+    if (checkoutSubtotalEl) checkoutSubtotalEl.textContent = subtotal + ' PLN';
+    if (checkoutBagEl) checkoutBagEl.textContent = bag + ' PLN';
+    if (checkoutDeliveryEl) checkoutDeliveryEl.textContent = delivery === 0 ? '0 PLN (odbiór osobisty)' : delivery + ' PLN';
 
     // Upsell logic
     if (cartUpsell) {

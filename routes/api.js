@@ -1,27 +1,123 @@
 /**
  * OCH! SUSHI – API Routes
- * Payment processing (Stripe) and order email notifications
+ * Payment processing (Stripe + Cash), order status management, Netlify Blobs / local JSON storage, and email notifications
  */
 const express = require('express');
+const fs = require('fs');
+const path = require('path');
 const router = express.Router();
 const { v4: uuidv4 } = require('uuid');
-const nodemailer = require('nodemailer');
 
-// IMPORTANT: Set your Stripe secret key in .env file
 const stripe = process.env.STRIPE_SECRET_KEY
   ? require('stripe')(process.env.STRIPE_SECRET_KEY)
   : null;
 
-const DELIVERY_FEE = parseInt(process.env.DELIVERY_FEE) || 10;
-const FREE_DELIVERY_THRESHOLD = parseInt(process.env.FREE_DELIVERY_THRESHOLD) || 100;
+const BAG_FEE = Number.isFinite(parseInt(process.env.BAG_FEE, 10))
+  ? parseInt(process.env.BAG_FEE, 10)
+  : 2;
+const DELIVERY_FEE = Number.isFinite(parseInt(process.env.DELIVERY_FEE, 10))
+  ? parseInt(process.env.DELIVERY_FEE, 10)
+  : 4;
 const SITE_IN_PREPARATION = process.env.MAINTENANCE_MODE === 'true';
-const ORDERING_PAUSED = process.env.ORDERING_PAUSED !== 'false';
-const ORDER_OPEN_HOUR = 12;
-const ORDER_CLOSE_HOUR = 20;
 const RESTAURANT_TIMEZONE = 'Europe/Warsaw';
-const HOLIDAY_CLOSED_DATES = ['2026-12-24', '2026-12-25', '2026-12-26'];
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'ochsushi2026';
 
-function getOrderingStatus(now = new Date(), { ignorePause = false } = {}) {
+const VALID_ORDERING_MODES = ['phone_only', 'online', 'closed'];
+const VALID_ORDER_STATUSES = ['new', 'preparing', 'ready', 'completed', 'cancelled'];
+const DEFAULT_SETTINGS = {
+  orderingMode: process.env.ORDERING_MODE && VALID_ORDERING_MODES.includes(process.env.ORDERING_MODE)
+    ? process.env.ORDERING_MODE
+    : 'phone_only',
+  openHour: 12,
+  closeHour: 20,
+  closedDates: ['2026-12-24', '2026-12-25', '2026-12-26'],
+  customMessage: ''
+};
+
+const DATA_DIR = path.join(__dirname, '..', 'data');
+const STATE_FILE = path.join(DATA_DIR, 'state.json');
+const BLOB_STORE_NAME = 'ochsushi';
+const BLOB_STATE_KEY = 'state';
+
+function isNetlifyBlobsAvailable() {
+  return Boolean(globalThis.netlifyBlobsContext || process.env.NETLIFY_BLOBS_CONTEXT);
+}
+
+function getNetlifyBlobStore() {
+  const { getStore } = require('@netlify/blobs');
+  return getStore(BLOB_STORE_NAME);
+}
+
+function normalizeState(parsed) {
+  return {
+    settings: { ...DEFAULT_SETTINGS, ...((parsed && parsed.settings) || {}) },
+    orders: Array.isArray(parsed && parsed.orders) ? parsed.orders : []
+  };
+}
+
+function loadLocalState() {
+  try {
+    if (fs.existsSync(STATE_FILE)) {
+      return normalizeState(JSON.parse(fs.readFileSync(STATE_FILE, 'utf8')));
+    }
+  } catch (err) {
+    console.error('Błąd odczytu data/state.json:', err.message);
+  }
+  return normalizeState(null);
+}
+
+function saveLocalState(state) {
+  try {
+    if (!fs.existsSync(DATA_DIR)) {
+      fs.mkdirSync(DATA_DIR, { recursive: true });
+    }
+    fs.writeFileSync(STATE_FILE, JSON.stringify(state, null, 2), 'utf8');
+  } catch (err) {
+    console.error('Błąd zapisu data/state.json:', err.message);
+  }
+}
+
+let appState = loadLocalState();
+
+async function ensureStateLoaded() {
+  if (isNetlifyBlobsAvailable()) {
+    try {
+      const store = getNetlifyBlobStore();
+      const stored = await store.get(BLOB_STATE_KEY, { type: 'json' });
+      appState = normalizeState(stored);
+      return appState;
+    } catch (err) {
+      console.error('Błąd odczytu Netlify Blobs:', err.message);
+      return appState;
+    }
+  }
+  appState = loadLocalState();
+  return appState;
+}
+
+async function saveState(state) {
+  appState = state;
+  if (isNetlifyBlobsAvailable()) {
+    try {
+      const store = getNetlifyBlobStore();
+      await store.setJSON(BLOB_STATE_KEY, state);
+      return;
+    } catch (err) {
+      console.error('Błąd zapisu Netlify Blobs:', err.message);
+      return;
+    }
+  }
+  saveLocalState(state);
+}
+
+function getOrderingStatus(now = new Date(), { ignorePause = false, overrideSettings = null } = {}) {
+  const settings = overrideSettings || appState.settings;
+  const openHour = Number.isInteger(settings.openHour) ? settings.openHour : 12;
+  const closeHour = Number.isInteger(settings.closeHour) ? settings.closeHour : 20;
+  const closedDates = Array.isArray(settings.closedDates) ? settings.closedDates : [];
+  const mode = ignorePause ? 'online' : (settings.orderingMode || 'phone_only');
+  const customMessage = (settings.customMessage || '').trim();
+
   const parts = new Intl.DateTimeFormat('en-GB', {
     timeZone: RESTAURANT_TIMEZONE,
     year: 'numeric',
@@ -40,32 +136,38 @@ function getOrderingStatus(now = new Date(), { ignorePause = false } = {}) {
   const minute = parseInt(parts.find(p => p.type === 'minute').value, 10);
   const totalMinutes = hour * 60 + minute;
 
-  const isPaused = !ignorePause && ORDERING_PAUSED;
-  const isHolidayClosed = HOLIDAY_CLOSED_DATES.includes(dateStr);
-  const isWithinHours = totalMinutes >= ORDER_OPEN_HOUR * 60 && totalMinutes < ORDER_CLOSE_HOUR * 60;
-  const isOpen = !isPaused && !isHolidayClosed && isWithinHours;
+  const isPhoneOnly = mode === 'phone_only';
+  const isPaused = mode === 'closed';
+  const isHolidayClosed = closedDates.includes(dateStr);
+  const isWithinHours = totalMinutes >= openHour * 60 && totalMinutes < closeHour * 60;
+  const isOpen = mode === 'online' && !isHolidayClosed && isWithinHours;
 
   let message;
   let buttonText = null;
-  if (isPaused) {
-    message = 'Przyjmowanie zamówień przez stronę jest obecnie wyłączone. W celu złożenia zamówienia prosimy o kontakt telefoniczny: +48 453 338 734.';
+  if (isPhoneOnly) {
+    message = customMessage || 'W okresie świątecznym strona ma charakter informacyjny – zamówienia przyjmujemy wyłącznie telefonicznie: +48 453 338 734.';
+    buttonText = 'Zamówienia tylko telefonicznie';
+  } else if (isPaused) {
+    message = customMessage || 'Przyjmowanie zamówień przez stronę jest obecnie wyłączone. W celu złożenia zamówienia prosimy o kontakt telefoniczny: +48 453 338 734.';
     buttonText = 'Zamówienia tymczasowo wyłączone';
   } else if (isHolidayClosed) {
-    message = 'Przerwa świąteczna (24–26 grudnia). Zamówienia online zostaną wznowione 27 grudnia od godz. 12:00.';
+    message = customMessage || 'Przerwa świąteczna (24–26 grudnia). Zamówienia online zostaną wznowione 27 grudnia od godz. 12:00.';
     buttonText = 'Zamówienia od 27.12 od 12:00';
   } else if (isOpen) {
-    message = 'Zamówienia online przyjmowane są codziennie w godzinach 12:00 – 20:00.';
+    message = customMessage || `Zamówienia online przyjmowane są codziennie w godzinach ${String(openHour).padStart(2, '0')}:00 – ${String(closeHour).padStart(2, '0')}:00.`;
   } else {
-    message = 'Zamówienia online przyjmowane są codziennie w godzinach 12:00 – 20:00. Obecnie przyjmowanie zamówień jest wstrzymane — zapraszamy od 12:00.';
-    buttonText = 'Zamówienia od 12:00 do 20:00';
+    message = customMessage || `Zamówienia online przyjmowane są codziennie w godzinach ${String(openHour).padStart(2, '0')}:00 – ${String(closeHour).padStart(2, '0')}:00. Obecnie przyjmowanie zamówień jest wstrzymane — zapraszamy od ${String(openHour).padStart(2, '0')}:00.`;
+    buttonText = `Zamówienia od ${openHour}:00 do ${closeHour}:00`;
   }
 
   return {
+    mode,
     isOpen,
+    isPhoneOnly,
     isPaused,
     isHolidayClosed,
-    openHour: ORDER_OPEN_HOUR,
-    closeHour: ORDER_CLOSE_HOUR,
+    openHour,
+    closeHour,
     currentDate: dateStr,
     currentTime: `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`,
     buttonText,
@@ -74,14 +176,122 @@ function getOrderingStatus(now = new Date(), { ignorePause = false } = {}) {
 }
 
 /* ========== HEALTH CHECK ========== */
-router.get('/health', (req, res) => {
+router.get('/health', async (req, res) => {
+  await ensureStateLoaded();
   res.json({
     status: 'ok',
     maintenance: SITE_IN_PREPARATION,
+    storage: isNetlifyBlobsAvailable() ? 'netlify-blobs' : 'local-json',
+    fees: {
+      bagFee: BAG_FEE,
+      deliveryFee: DELIVERY_FEE
+    },
     ordering: getOrderingStatus(),
     timestamp: new Date(),
     stripe: !!stripe
   });
+});
+
+/* ========== ADMIN AUTH & MANAGEMENT ========== */
+const ADMIN_ENABLED = process.env.ENABLE_ADMIN === 'true';
+
+function requireAdmin(req, res, next) {
+  if (!ADMIN_ENABLED) {
+    return res.status(404).json({ error: 'Panel administracyjny jest wyłączony.' });
+  }
+  const provided = req.headers['x-admin-password'] || '';
+  if (!provided || provided !== ADMIN_PASSWORD) {
+    return res.status(401).json({ error: 'Nieprawidłowe hasło do panelu.' });
+  }
+  next();
+}
+
+router.post('/admin/login', (req, res) => {
+  if (!ADMIN_ENABLED) {
+    return res.status(404).json({ error: 'Panel administracyjny jest wyłączony.' });
+  }
+  const password = (req.body && req.body.password) || '';
+  if (password !== ADMIN_PASSWORD) {
+    return res.status(401).json({ error: 'Nieprawidłowe hasło.' });
+  }
+  return res.json({ success: true });
+});
+
+router.get('/admin/state', requireAdmin, async (req, res) => {
+  await ensureStateLoaded();
+  return res.json({
+    settings: appState.settings,
+    orders: appState.orders,
+    ordering: getOrderingStatus(),
+    fees: { bagFee: BAG_FEE, deliveryFee: DELIVERY_FEE }
+  });
+});
+
+router.put('/admin/settings', requireAdmin, async (req, res) => {
+  await ensureStateLoaded();
+  const { orderingMode, openHour, closeHour, closedDates, customMessage } = req.body || {};
+
+  if (orderingMode !== undefined) {
+    if (!VALID_ORDERING_MODES.includes(orderingMode)) {
+      return res.status(400).json({ error: 'Nieprawidłowy tryb zamówień.' });
+    }
+    appState.settings.orderingMode = orderingMode;
+  }
+
+  if (openHour !== undefined) {
+    const parsedOpen = parseInt(openHour, 10);
+    if (!Number.isInteger(parsedOpen) || parsedOpen < 0 || parsedOpen > 23) {
+      return res.status(400).json({ error: 'Nieprawidłowa godzina otwarcia.' });
+    }
+    appState.settings.openHour = parsedOpen;
+  }
+
+  if (closeHour !== undefined) {
+    const parsedClose = parseInt(closeHour, 10);
+    if (!Number.isInteger(parsedClose) || parsedClose < 1 || parsedClose > 24) {
+      return res.status(400).json({ error: 'Nieprawidłowa godzina zamknięcia.' });
+    }
+    appState.settings.closeHour = parsedClose;
+  }
+
+  if (closedDates !== undefined) {
+    const list = Array.isArray(closedDates)
+      ? closedDates
+      : String(closedDates).split(/[\s,;]+/).filter(Boolean);
+    appState.settings.closedDates = list.filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d));
+  }
+
+  if (customMessage !== undefined) {
+    appState.settings.customMessage = String(customMessage).slice(0, 400);
+  }
+
+  await saveState(appState);
+  return res.json({
+    success: true,
+    settings: appState.settings,
+    ordering: getOrderingStatus()
+  });
+});
+
+router.patch('/admin/orders/:orderId', requireAdmin, async (req, res) => {
+  await ensureStateLoaded();
+  const { orderId } = req.params;
+  const { status } = req.body || {};
+
+  if (!VALID_ORDER_STATUSES.includes(status)) {
+    return res.status(400).json({ error: 'Nieprawidłowy status zamówienia.' });
+  }
+
+  const order = appState.orders.find(o => o.orderId === orderId);
+  if (!order) {
+    return res.status(404).json({ error: 'Nie znaleziono zamówienia.' });
+  }
+
+  order.status = status;
+  order.updatedAt = new Date().toISOString();
+  await saveState(appState);
+
+  return res.json({ success: true, order });
 });
 
 /* ========== MAINTENANCE GUARD ========== */
@@ -100,8 +310,9 @@ function calculateOrderTotals(items, deliveryMethod = 'delivery') {
   const subtotal = items.reduce((sum, item) => {
     return sum + (parseFloat(item.price) * parseInt(item.quantity, 10));
   }, 0);
-  const deliveryFee = (deliveryMethod === 'pickup' || subtotal >= FREE_DELIVERY_THRESHOLD) ? 0 : DELIVERY_FEE;
-  return { subtotal, deliveryFee, total: subtotal + deliveryFee };
+  const bagFee = items.length > 0 ? BAG_FEE : 0;
+  const deliveryFee = deliveryMethod === 'delivery' ? DELIVERY_FEE : 0;
+  return { subtotal, bagFee, deliveryFee, total: subtotal + bagFee + deliveryFee };
 }
 
 /**
@@ -115,7 +326,7 @@ async function createStripePaymentIntent(total, metadata) {
   while (methods.length > 0) {
     try {
       return await stripe.paymentIntents.create({
-        amount: Math.round(total * 100), // Convert to grosze
+        amount: Math.round(total * 100),
         currency: 'pln',
         payment_method_types: methods,
         metadata
@@ -138,6 +349,7 @@ async function createStripePaymentIntent(total, metadata) {
 /* ========== CREATE PAYMENT INTENT ========== */
 router.post('/create-payment-intent', async (req, res) => {
   try {
+    await ensureStateLoaded();
     const ordering = getOrderingStatus();
     if (!ordering.isOpen) {
       return res.status(403).json({ error: ordering.message, orderingClosed: true });
@@ -164,11 +376,9 @@ router.post('/create-payment-intent', async (req, res) => {
         orderId
       });
     } else {
-      // Demo mode: no Stripe key configured
       console.log(`📦 [DEMO] Rozpoczęto zamówienie #${orderId} – ${total} PLN`);
       return res.json({ clientSecret: null, paymentIntentId: 'demo_' + Date.now(), orderId });
     }
-
   } catch (err) {
     console.error('Payment intent error:', err.message);
     return res.status(500).json({ error: 'Nie udało się utworzyć płatności. Spróbuj ponownie.' });
@@ -178,6 +388,7 @@ router.post('/create-payment-intent', async (req, res) => {
 /* ========== UPDATE PAYMENT INTENT ========== */
 router.post('/update-payment-intent', async (req, res) => {
   try {
+    await ensureStateLoaded();
     const ordering = getOrderingStatus();
     if (!ordering.isOpen) {
       return res.status(403).json({ error: ordering.message, orderingClosed: true });
@@ -192,7 +403,7 @@ router.post('/update-payment-intent', async (req, res) => {
     const { total } = calculateOrderTotals(items, deliveryMethod);
 
     await stripe.paymentIntents.update(paymentIntentId, {
-      amount: Math.round(total * 100),
+      amount: Math.round(total * 100)
     });
 
     return res.json({ success: true });
@@ -205,6 +416,7 @@ router.post('/update-payment-intent', async (req, res) => {
 /* ========== CONFIRM ORDER ========== */
 router.post('/confirm-order', async (req, res) => {
   try {
+    await ensureStateLoaded();
     const { orderId, paymentIntentId, paymentMethod = 'online', items, customer, total } = req.body;
 
     if (!items || !Array.isArray(items) || items.length === 0) {
@@ -217,15 +429,14 @@ router.post('/confirm-order', async (req, res) => {
     const isCash = paymentMethod === 'cash';
     const ordering = getOrderingStatus();
     const finalOrderId = orderId || uuidv4().split('-')[0].toUpperCase();
-    const { total: calculatedTotal } = calculateOrderTotals(items, customer.deliveryMethod || 'delivery');
-    const finalTotal = Number.isFinite(calculatedTotal) && calculatedTotal > 0 ? calculatedTotal : total;
+    const totals = calculateOrderTotals(items, customer.deliveryMethod || 'delivery');
+    const finalTotal = Number.isFinite(totals.total) && totals.total > 0 ? totals.total : total;
 
     if (isCash) {
       if (!ordering.isOpen) {
         return res.status(403).json({ error: ordering.message, orderingClosed: true });
       }
     } else if (stripe) {
-      // Verify online payment with Stripe; allow completing an already-succeeded payment even right after 20:00
       if (!paymentIntentId) {
         return res.status(400).json({ error: 'Brak identyfikatora płatności.' });
       }
@@ -241,14 +452,27 @@ router.post('/confirm-order', async (req, res) => {
       return res.status(403).json({ error: ordering.message, orderingClosed: true });
     }
 
-    // Send email notification to restaurant IN BACKGROUND so it doesn't block the UI
-    sendOrderEmail({
+    const orderRecord = {
       orderId: finalOrderId,
-      items,
-      customer,
+      createdAt: new Date().toISOString(),
+      status: 'new',
+      paymentMethod: isCash ? 'cash' : 'online',
+      paymentIntentId: paymentIntentId || null,
+      subtotal: totals.subtotal,
+      bagFee: totals.bagFee,
+      deliveryFee: totals.deliveryFee,
       total: finalTotal,
-      paymentMethod: isCash ? 'cash' : 'online'
-    }).catch(err => {
+      customer,
+      items
+    };
+
+    if (!appState.orders.some(o => o.orderId === finalOrderId)) {
+      appState.orders.unshift(orderRecord);
+      appState.orders = appState.orders.slice(0, 200);
+      await saveState(appState);
+    }
+
+    await sendOrderEmail(orderRecord).catch(err => {
       console.error('Email error (non-critical):', err.message);
     });
 
@@ -259,7 +483,6 @@ router.post('/confirm-order', async (req, res) => {
       orderId: finalOrderId,
       message: 'Zamówienie zostało przyjęte!'
     });
-
   } catch (err) {
     console.error('Confirm order error:', err.message);
     return res.status(500).json({ error: 'Nie udało się potwierdzić zamówienia.' });
@@ -267,7 +490,7 @@ router.post('/confirm-order', async (req, res) => {
 });
 
 /* ========== EMAIL NOTIFICATION ========== */
-async function sendOrderEmail({ orderId, items, customer, total, paymentMethod = 'online' }) {
+async function sendOrderEmail({ orderId, items, customer, subtotal, bagFee, deliveryFee, total, paymentMethod = 'online' }) {
   if (!process.env.GOOGLE_SCRIPT_URL) {
     console.log('📧 Brak GOOGLE_SCRIPT_URL – pomijam wysyłkę. (Dodaj URL ze skryptu Google w zmiennych środowiskowych)');
     return;
@@ -314,7 +537,10 @@ async function sendOrderEmail({ orderId, items, customer, total, paymentMethod =
           <tbody>${itemsHtml}</tbody>
         </table>
         <div style="margin-top:16px;padding:16px;background:#f5f5f5;border-radius:8px;">
-          <p style="margin:4px 0;font-size:18px;font-weight:bold;text-align:right;color:#2D2D2D;">RAZEM: ${total} PLN</p>
+          <p style="margin:4px 0;text-align:right;color:#555;">Produkty: ${subtotal} PLN</p>
+          <p style="margin:4px 0;text-align:right;color:#555;">Torebka: ${bagFee} PLN</p>
+          <p style="margin:4px 0;text-align:right;color:#555;">Dostawa: ${deliveryFee} PLN</p>
+          <p style="margin:8px 0 4px;font-size:18px;font-weight:bold;text-align:right;color:#2D2D2D;">RAZEM: ${total} PLN</p>
           ${paymentBadgeHtml}
         </div>
       </div>
@@ -325,14 +551,14 @@ async function sendOrderEmail({ orderId, items, customer, total, paymentMethod =
   try {
     const restaurantEmail = process.env.RESTAURANT_EMAIL || 'zamowieniaochsushi@gmail.com';
     const customerHtml = html.replace('Nowe zamówienie online', 'Dziękujemy za zamówienie!');
-    
-    // Wysyłka jednym zapytaniem HTTP (Restauracja i Klient) do naszego API
+
     await fetch(process.env.GOOGLE_SCRIPT_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
+      signal: typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? AbortSignal.timeout(5000) : undefined,
       body: JSON.stringify({
         emails: [
-          { to: restaurantEmail, subject: `Nowe zamówienie OCH! SUSHI #${orderId} – ${total} PLN`, html: html },
+          { to: restaurantEmail, subject: `Nowe zamówienie OCH! SUSHI #${orderId} – ${total} PLN`, html },
           { to: customer.email, subject: `Potwierdzenie zamówienia OCH! SUSHI #${orderId}`, html: customerHtml }
         ]
       })
@@ -344,4 +570,5 @@ async function sendOrderEmail({ orderId, items, customer, total, paymentMethod =
 }
 
 router.getOrderingStatus = getOrderingStatus;
+router.calculateOrderTotals = calculateOrderTotals;
 module.exports = router;

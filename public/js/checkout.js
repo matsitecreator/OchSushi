@@ -8,16 +8,30 @@ let currentClientSecret = null;
 let currentPaymentIntentId = null;
 let currentOrderId = null;
 let serverOrderingStatus = null;
-const ORDERING_PAUSED = true;
+const DEFAULT_ORDERING_MODE = 'phone_only';
 
 function getOrderingStatus() {
   if (serverOrderingStatus && typeof serverOrderingStatus.isOpen === 'boolean') {
     return serverOrderingStatus;
   }
 
-  if (ORDERING_PAUSED) {
+  if (DEFAULT_ORDERING_MODE === 'phone_only') {
     return {
+      mode: 'phone_only',
       isOpen: false,
+      isPhoneOnly: true,
+      isPaused: false,
+      isHolidayClosed: false,
+      buttonText: 'Zamówienia tylko telefonicznie',
+      message: 'W okresie świątecznym strona ma charakter informacyjny – zamówienia przyjmujemy wyłącznie telefonicznie: +48 453 338 734.'
+    };
+  }
+
+  if (DEFAULT_ORDERING_MODE === 'closed') {
+    return {
+      mode: 'closed',
+      isOpen: false,
+      isPhoneOnly: false,
       isPaused: true,
       isHolidayClosed: false,
       buttonText: 'Zamówienia tymczasowo wyłączone',
@@ -71,7 +85,7 @@ function getOrderingStatus() {
     buttonText = 'Zamówienia od 12:00 do 20:00';
   }
 
-  return { isOpen, isHolidayClosed, buttonText, message };
+  return { mode: 'online', isOpen, isPhoneOnly: false, isPaused: false, isHolidayClosed, buttonText, message };
 }
 
 async function syncOrderingStatus() {
@@ -82,6 +96,9 @@ async function syncOrderingStatus() {
       if (data && data.ordering) {
         serverOrderingStatus = data.ordering;
       }
+      if (data && data.fees && window.Cart && typeof window.Cart.setFees === 'function') {
+        window.Cart.setFees(data.fees);
+      }
     }
   } catch (e) {
     serverOrderingStatus = null;
@@ -91,6 +108,13 @@ async function syncOrderingStatus() {
 
 function applyOrderingHoursUI() {
   const status = getOrderingStatus();
+  const isPhoneOnly = Boolean(status.isPhoneOnly);
+
+  document.body.classList.toggle('phone-only-mode', isPhoneOnly);
+  if (isPhoneOnly && document.body.classList.contains('cart-open') && window.Cart) {
+    window.Cart.closeSidebar();
+  }
+
   const menuBanner = document.getElementById('menu-hours-banner');
   const cartHoursNote = document.getElementById('cart-hours-note');
   const checkoutBtn = document.getElementById('checkout-btn');
@@ -98,26 +122,35 @@ function applyOrderingHoursUI() {
   const payBtn = document.getElementById('pay-btn');
 
   if (menuBanner) {
-    menuBanner.classList.toggle('menu-hours-banner--closed', !status.isOpen);
-    if (status.isPaused) {
+    menuBanner.classList.toggle('menu-hours-banner--info', isPhoneOnly);
+    menuBanner.classList.toggle('menu-hours-banner--closed', !isPhoneOnly && !status.isOpen);
+    if (isPhoneOnly) {
+      menuBanner.innerHTML = 'W okresie świątecznym strona ma charakter informacyjny – zamówienia przyjmujemy wyłącznie telefonicznie: <a href="tel:+48453338734"><strong>+48 453 338 734</strong></a>';
+    } else if (status.isPaused) {
       menuBanner.innerHTML = '<strong>Zamówienia online są obecnie wyłączone.</strong> Prosimy o kontakt telefoniczny: <a href="tel:+48453338734">+48 453 338 734</a>.';
     } else if (status.isHolidayClosed) {
       menuBanner.innerHTML = '<strong>Przerwa świąteczna (24–26.12).</strong> Zamówienia online przyjmujemy ponownie od <strong>27 grudnia od godz. 12:00</strong>.';
     } else if (status.isOpen) {
-      menuBanner.innerHTML = 'Zamówienia online przyjmowane są codziennie w godz. <strong>12:00 – 20:00</strong>';
+      const openH = status.openHour || 12;
+      const closeH = status.closeHour || 20;
+      menuBanner.innerHTML = `Zamówienia online przyjmowane są codziennie w godz. <strong>${openH}:00 – ${closeH}:00</strong>`;
     } else {
-      menuBanner.innerHTML = '<strong>Zamówienia online przyjmowane są w godz. 12:00 – 20:00.</strong> Obecnie przyjmowanie zamówień jest zamknięte — zapraszamy od 12:00.';
+      const openH = status.openHour || 12;
+      const closeH = status.closeHour || 20;
+      menuBanner.innerHTML = `<strong>Zamówienia online przyjmowane są w godz. ${openH}:00 – ${closeH}:00.</strong> Obecnie przyjmowanie zamówień jest zamknięte — zapraszamy od ${openH}:00.`;
     }
   }
 
   if (cartHoursNote) {
     cartHoursNote.classList.toggle('cart-sidebar__hours-note--closed', !status.isOpen);
-    if (status.isPaused || status.isHolidayClosed) {
+    if (status.isPhoneOnly || status.isPaused || status.isHolidayClosed) {
       cartHoursNote.textContent = status.message;
     } else {
+      const openH = status.openHour || 12;
+      const closeH = status.closeHour || 20;
       cartHoursNote.textContent = status.isOpen
-        ? 'Zamówienia przyjmowane są do godz. 20:00 (12:00 – 20:00).'
-        : 'Zamówienia są przyjmowane w godz. 12:00 – 20:00. Zapraszamy od 12:00.';
+        ? `Zamówienia przyjmowane są do godz. ${closeH}:00 (${openH}:00 – ${closeH}:00).`
+        : `Zamówienia są przyjmowane w godz. ${openH}:00 – ${closeH}:00. Zapraszamy od ${openH}:00.`;
     }
   }
 

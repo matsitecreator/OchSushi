@@ -2,13 +2,13 @@
  * OCH! SUSHI – Express Server
  * Production-ready with security, rate limiting, and static file serving
  */
-require('dotenv').config();
+const path = require('path');
+require('dotenv').config({ path: path.join(__dirname, '.env') });
 
 const express = require('express');
 const helmet = require('helmet');
 const cors = require('cors');
 const rateLimit = require('express-rate-limit');
-const path = require('path');
 
 const app = express();
 app.set('trust proxy', 1);
