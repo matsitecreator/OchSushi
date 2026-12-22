@@ -3,6 +3,9 @@
  */
 
 window.menuData = [
+  { id: 101, name: "ZESTAW SYLWESTROWY NR 1 - VEGE (54 szt.)", category: "zestawy-sylwestrowe", price: 149, description: "10x CALIFORNIA (warzywa w tempurze), 6x FUTOMAKI (tofu w tempurze), 6x FUTOMAKI (vege mix), 8x CALIFORNIA (batat), 6x HOSOMAKI (ogórek), 6x HOSOMAKI (oshinko)", image: "images/zestaw-sylwestrowy-1.jpg" },
+  { id: 102, name: "ZESTAW SYLWESTROWY NR 2 - MAŁY (46 szt.)", category: "zestawy-sylwestrowe", price: 189, description: "8x CALIFORNIA (tuńczyk surowy), 8x CALIFORNIA (łosoś surowy), 12x FUTOMAKI (krewetka w tempurze), 6x FUTOMAKI (dorada w tempurze), 6x FUTOMAKI (sałatka krabowa w tempurze), 6x HOSOMAKI (łosoś)", image: "images/zestaw-sylwestrowy-2.jpg" },
+  { id: 103, name: "ZESTAW SYLWESTROWY NR 3 - DUŻY (60 szt.)", category: "zestawy-sylwestrowe", price: 240, description: "8x CALIFORNIA (łosoś surowy), 8x CALIFORNIA (tuńczyk w tempurze), 12x FUTOMAKI (dorada w tempurze), 6x FUTOMAKI (krewetka w tempurze), 6x FUTOMAKI (łosoś tatar), 8x CALIFORNIA (sałatka surimi), 6x FUTOMAKI (łosoś pieczony z miętą)", image: "images/zestaw-sylwestrowy-3.jpg" },
   { id: 1, name: "ZESTAW PROMO MAŁY 36 SZT.", category: "zestawy-promocyjne", price: 150, description: "6x FUTOMAKI vega cała rolka w tempurze, 6x FUTOMAKI krewetka w tempurze + warzywa - cała rolka w tempurze, 6x URAMAKI łosoś pieczony - cała rolka w tempurze, 6x FUTOMAKI łosoś marynowany + warzywa, 6x FUTOMAKI kalmar smażony na maśle czosnkowym + warzywa, 6x HOSOMAKI sałatka krabowa", image: "https://restaumatic-production.imgix.net/uploads/accounts/27045/media_library/7fd44f3e-7988-4a62-9fc3-f817d91c444f.jpg?auto=compress,format&w=400&h=300&fit=crop" },
   { id: 2, name: "ZESTAW PROMO - 54 szt.", category: "zestawy-promocyjne", price: 170, description: "12x FUTOMAKI (dorada w tempurze, majonez, warzywa), 12x FUTOMAKI (pieczony łosoś, serek, warzywa), 12x FUTOMAKI (krewetka w tempurze, majonez, warzywa), 6x CALIFORNIA (sałatka krabowa), 6x CALIFORNIA (łosoś, serek, warzywa), 6x HOSOMAKI kampyo – cała rolka w tempurze", image: "https://restaumatic-production.imgix.net/uploads/accounts/27045/media_library/68ba703a-0acf-49be-aff9-5fc4bf5fcb8c.jpg?auto=compress,format&w=400&h=300&fit=crop" },
   { id: 3, name: "EBI TEMPURA 5 szt.", category: "przystawki", price: 42, description: "krewetki w tempurze", image: "https://restaumatic-production.imgix.net/uploads/accounts/27045/media_library/04210c00-6993-450d-bfb6-5525031b4580.jpg?auto=compress,format&w=400&h=300&fit=crop" },
@@ -97,6 +100,7 @@ window.menuData = [
 
 window.menuCategories = [
   { id: "wszystko", label: "Wszystko" },
+  { id: "zestawy-sylwestrowe", label: "ZESTAWY SYLWESTROWE" },
   { id: "zestawy-promocyjne", label: "ZESTAWY PROMOCYJNE" },
   { id: "przystawki", label: "Przystawki" },
   { id: "zestawy-nowosc", label: "ZESTAWY nowość" },
